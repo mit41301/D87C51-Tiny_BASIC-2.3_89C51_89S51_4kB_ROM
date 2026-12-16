@@ -1,0 +1,3703 @@
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 1
+
+                       1            $MOD51
+                       2            $NODEBUG
+                       3            $PAGEWIDTH      (80)
+                       4            $PAGELENGTH     (66)
+                       5            $TITLE          (Tiny-Basic51 - Modified for
+                       6    
+                       7    
+                       8    LIT_    MACRO   K
+                       9            CALL    LIT
+                      10            DB      K
+                      11            ENDM
+                      12    
+                      13    TSTV_   MACRO   LBL
+                      14            CALL    TSTV
+                      15            JNC     LBL
+                      16            ENDM
+                      17    
+                      18    TSTN_   MACRO   LBL
+                      19            CALL    TSTN
+                      20            JNC     LBL
+                      21            ENDM
+                      22    
+                      23    TSTL_   MACRO   LBL
+                      24            CALL    TSTN
+                      25            JNC     LBL
+                      26            ENDM
+                      27    
+                      28    TSTS_   MACRO   LBL
+                      29            CALL    TSTS
+                      30            JC      LBL
+                      31            ENDM
+                      32    
+                      33    IFDONE_ MACRO   LBL
+                      34            CALL    IFDONE
+                      35            JNC     LBL
+                      36            ENDM
+                      37    
+                      38    LINIT_  MACRO
+                      39            CALL   L_INIT
+                      40            JC      ERRENT
+                      41            ENDM
+                      42    
+                      43    COND_   MACRO   LBL
+                      44            CALL   COND
+                      45            JNC    LBL
+                      46            ENDM
+                      47    
+                      48    NEXT_LOOP_       MACRO   LBL
+                      49            CALL   LOOP
+                      50            JC     LBL
+                      51            ENDM
+                      52    
+                      53    IJMP_   MACRO   LBL
+                      54            JMP     LBL
+                      55            ENDM
+                      56    
+                      57    HOP_    MACRO   LBL
+                      58            SJMP    LBL
+                      59            ENDM
+                      60    
+                      61    ICALL_  MACRO   LBL
+                      62            CALL    LBL
+                      63            ENDM
+                      64    
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 2
+
+                      65    MLCALL_ MACRO
+                      66            CALL    MLCALL
+                      67            ANL     PSW,#11100111B
+                      68            ENDM
+                      69    
+                      70    
+                      71    ;$ERRORPRINT TITLE(MCS-51(TM) TINY BASIC INTERPRETER
+                      72    ;
+                      73    ;       TINY BASIC INTERPRETER PROGRAM  (CREATED 3/1
+                      74    ;       ==============================
+                      75    ;
+                      76    ;       INSITE ORDER NO. BF10
+                      77    ;
+  0023                78    VERS    EQU     23H
+                      79    ;
+                      80    ; Known Update History:
+                      81    ; Modified from 2.1 to 2.2 by lss 4 jan 1983 to fix 
+                      82    ; Updated: Jim Lum/CompTech Systems, Inc. 04/25/92  
+                      83    ;
+                      84    ;
+                      85    ;       STATUS:
+                      86    ;       ======
+                      87    ;
+                      88    ;
+                      89    ;       NEW FEATURES/GIMMICKS TO BE CONSIDERED:
+                      90    ;
+                      91    ;       On power-up, system should adapt itself to w
+                      92    ;       find off-chip.
+                      93    ;       Should allow for and/or identify multiple ba
+                      94    ;       Should allow other physical devices (softwar
+                      95    ;
+                      96    ;       Amount of RAM consumed by BASIC variables sh
+                      97    ;       16-bit variable array handling should be pro
+                      98    ;       is available.
+                      99    ;       Program buffering in internal RAM and/or lin
+                     100    ;       (when available/not available) might be nice
+                     101    ;
+                     102    ;       INNUM could be changed to allow line editing
+                     103    ;
+                     104    ;       Interrupt handlers should be provided for, a
+                     105    ;       options so that CRT is not required.
+                     106    ;
+                     107    ;       Symbolically-accessable 8-bit pseudo CPU-reg
+                     108    ;       etc. desired to support ML debug.
+                     109    ;       During CALL, pseudo-registers should be load
+                     110    ;
+                     111    ;       Capability to load and dump programs to MDS 
+                     112    ;       Download command desired compatible with ISI
+                     113    ;       Line buffering should ignore initial line-fe
+                     114    ;       with down-load or cross-load, and terminate 
+                     115    ;
+                     116    ;       Expression evaluation algorithm should be ch
+                     117    ;       and allow more precedence levels.
+                     118    ;       Since EXPR recursive, hardware stack can ove
+                     119    ;
+                     120    ;       NEXT command should verify that a valid loop
+                     121    ;       as opposed to GOSUB return address, and vice
+                     122    ;       STEP values other than +1 should be consider
+                     123    ;
+                     124    ;       Error reporting could re-type line and indic
+                     125    ;       Error numbers (if retained) should make some
+                     126    ;       Might be indices for error message strings.
+                     127    ;
+                     128    ;       TRACE mode could aid BASIC debug by typing e
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 3
+
+                     129    ;
+                     130    ;       RND number seed should be easily alterable f
+                     131    ;
+                     132    ;$EJECT
+                     133    ;
+                     134    ;       AESTHETIC IMPROVEMENTS DESIRED:
+                     135    ;
+                     136    ;       Disallow 0 and >7FFFH line numbers.
+                     137    ;
+                     138    ;       Source modules could be re-grouped to be mor
+                     139    ;       and re-ordered to minimize use of LJMPs and 
+                     140    ;       Linkage jumps might be created in second 2K 
+                     141    ;       access to first 2K.
+                     142    ;
+                     143    ;       PRN could insert zeros before leading Hex di
+                     144    ;
+                     145    ;       IDIV uses variable storage inefficiently (TM
+                     146    ;       Should be modified to make use of actual sta
+                     147    ;
+                     148    ;       TST could use optimized algorithm for single
+                     149    ;       String tests should skip over unsearched str
+                     150    ;
+                     151    ;       Program buffer searching could be speeded by
+                     152    ;       before text string and computing branch over
+                     153    ;
+                     154    ;       Math and AES operations might be optimized b
+                     155    ;       to be loaded and saved only on entering/leav
+                     156    ;
+                     157    ;       Input radix should be determined by 'H' suff
+                     158    ;       Otherwise labels (GOTO destinations) should 
+                     159    ;
+                     160    ;       Space between GO and TO might be forgiven.
+                     161    ;
+                     162    ;       Certain commands might be disallowed in each
+                     163    ;       No LIST in execution, no INPUT in interactiv
+                     164    ;       Some commands (FOR, GOTO, RETURN, etc.) must
+                     165    ;
+                     166    ;       GETLN could be made somewhat more abstract, 
+                     167    ;       return characters from edited line buffer in
+                     168    ;       code buffer in execution mode.  Dual executi
+                     169    ;       can then be combined.  (Line insertion shoul
+                     170    ;       tokens would be detected during parsing.)
+                     171    ;
+                     172    ;       Get rid of LIST and FNDLBL kludge which fals
+                     173    ;       READ_C subroutine.
+                     174    ;
+                     175    ;       Sequential string testing (command parsing, 
+                     176    ;       could be made table-driven, eliminating repe
+                     177    ;
+                     178    ;       All data structures need to be better define
+                     179    ;       It would be a wise exercize to gather each 
+                     180    ;       data-structure definition/declaration/access
+                     181    ;       into isolated functional modules (like objec
+                     182    ;       with communication only via global variables
+                     183    
+                     184    ;
+                     185    ;$EJECT
+                     186    ;
+                     187    ;       GLOBAL VARIABLE AND DATA STRUCTURE DECLARATI
+                     188    ;       ====== ======== === ==== ========= =========
+                     189    ;
+                     190    ;       Intended System Configuration Constants:
+                     191    ;
+  2034               192    EXTRAM  EQU     2034H           ;External program bu
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 4
+
+  3000               193    RAMLIM  EQU     3000H           ;Allowance made for 
+  1080               194    EXTROM  EQU     1080H           ;Start of external R
+  0008               195    TABSIZ  EQU     8               ;Formatted column sp
+  0024               196    AESLEN  EQU     36              ;AES Length.
+                     197    ;
+                     198    ;       Working Register Definitions.
+                     199    ;
+                     200    PNTR_L  EQU     R0              ;Program buffer poin
+                     201    DEST_L  EQU     R1              ;Destination pointer
+                     202    PNTR_H  EQU     R2              ;High-order pointer 
+                     203    DEST_H  EQU     R3
+                     204    CHAR    EQU     R4              ;BASIC source string
+                     205    LP_CNT  EQU     R5
+                     206    TOS_L   EQU     R6
+                     207    TOS_H   EQU     R7              ;Variable popped fro
+                     208    ;
+----                 209            DSEG
+0008                 210            ORG     08H
+                     211    ;
+                     212    ;       Temporary variables used by IDIV routine.
+                     213    ;
+0008                 214    TMP0:   DS      1
+0009                 215    TMP1:   DS      1
+000A                 216    TMP2:   DS      1
+000B                 217    TMP3:   DS      1
+000C                 218    TMP4:   DS      1
+                     219    ;
+                     220    ;       Random number key.
+                     221    ;
+000D                 222    SEED_L: DS      1
+000E                 223    SEED_H: DS      1
+                     224    ;
+                     225    ;
+000F                 226    STRLEN: DS      1               ;Length of text stri
+                     227    ;
+                     228    ;US_VAR         User Variable (A,B,...) Array:
+                     229    ;
+  000C               230    NO_VAR  EQU     12              ;Allow 12 internal v
+0010                 231    US_VAR: DS      2*NO_VAR        ;Allocate variable s
+                     232    ;
+0028                 233    MODE:   DS      1               ;Operating mode bits
+  0040               234    EXTVAR  BIT     MODE.0          ;Set when BASIC vari
+  0041               235    ROMMOD  BIT     MODE.1          ;Set when BASIC prog
+  0042               236    EXTMOD  BIT     MODE.2          ;Set when BASIC prog
+  0043               237    RUNMOD  BIT     MODE.3          ;Set when stored BAS
+  0044               238    HEXMOD  BIT     MODE.4          ;Set when operations
+                     239    ;
+0029                 240    FLAGS:  DS      1               ;Interroutine commun
+  0048               241    ZERSUP  BIT     FLAGS.0         ;If set, suppress pr
+  0049               242    CHAR_FLG  BIT   FLAGS.1         ;Set when CHAR has n
+  004A               243    SGN_FLG BIT     FLAGS.2         ;Keeps track of oper
+  004B               244    SEQ_FLG BIT     FLAGS.3         ;
+  004C               245    MOD_FLG BIT     FLAGS.4         ;Set if divide routi
+  004D               246    H_FLG   BIT     FLAGS.5         ;Used to sense allow
+                     247    ;
+                     248    ;AES    Arithmetic Expression Stack.
+                     249    ;
+002A                 250    AESP:   DS      1               ;AES Stack Pointer
+002B                 251    AES:    DS      AESLEN          ;Buffer allocation.
+                     252    ;
+                     253    ;
+                     254    ;       Line Buffer Variables:
+004F                 255    L_CURS: DS      1               ;Cursor for line buf
+                     256    ;
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 5
+
+0050                 257    TABCNT: DS      1               ;Column formatting c
+                     258    ;
+                     259    ;CURSOR Source line cursor.
+0051                 260    CURS_L: DS      1
+0052                 261    CURS_H: DS      1
+0053                 262    C_SAVE: DS      1               ;CHAR saved during S
+                     263    ;
+0054                 264    LABL_L: DS      1               ;BASIC program sourc
+0055                 265    LABL_H: DS      1               ;  "       "       "
+                     266    ;
+  0055               267    SP_BASE EQU     $-1             ;Initialization valu
+                     268    ;
+  000D               269    CR      EQU     0DH             ;ASCII CODE FOR <CAR
+  000A               270    LF      EQU     0AH             ;  "    "    "  <LIN
+  0007               271    BEL     EQU     07H             ;  "    "    "  <BEL
+                     272    ;
+                     273    ;$EJECT
+                     274    ;$SAVE NOGEN
+                     275    ;
+----                 276            CSEG
+0000                 277            ORG     0000H
+0000 020026          278            JMP     S_INIT          ;Jump to system init
+                     279    ;
+                     280    ;       Interrupt routine expansion hooks:
+                     281    ;
+0003                 282            ORG     0003H
+0003 021003          283    DD012:  JMP     1003H           ;External interrupt 
+                     284    ;
+0006 00000000        285            DB      0,0,0,0,0
+000A 00         
+000B                 286            ORG     000BH
+000B 02100B          287    DD014:  JMP     100BH           ;Timer 0 service rou
+                     288    ;
+000E 00000000        289            DB      0,0,0,0,0
+0012 00         
+0013                 290            ORG     0013H
+0013 021013          291    DD016:  JMP     1013H           ;External interrupt 
+                     292    ;
+0016 00000000        293            DB      0,0,0,0,0
+001A 00         
+001B                 294            ORG     001BH
+001B 02101B          295    DD018:  JMP     101BH           ;Timer 1 service rou
+                     296    ;
+001E 00000000        297            DB      0,0,0,0,0
+0022 00         
+0023                 298            ORG     0023H
+0023 021023          299    DD020:  JMP     1023H           ;Serial port interru
+                     300    ;
+                     301    ;$EJECT
+                     302    ;
+                     303    ;       CONSOLE I/O ROUTINES AND DRIVERS:
+                     304    ;       ======= === ======== === =======
+                     305    ;
+0026 E4              306    S_INIT: CLR     A
+0027 F5D0            307            MOV     PSW,A
+0029 F50E            308            MOV     SEED_H,A
+002B F50D            309            MOV     SEED_L,A
+002D 758155          310            MOV     SP,#SP_BASE     ;Re-initialize hardw
+0030 12072F          311            CALL    RAM_INIT        ;Clear-out variable 
+0033 30B05A          312    SP_INI: JNB     RXD,RUNROM
+0036 C28E            313            CLR     TR1
+0038 75985A          314            MOV     SCON,#01011010B ;TI set indicates tr
+003B 758921          315            MOV     TMOD,#00100001B ;Timer 1 is set to a
+003E 758D00          316            MOV     TH1,#0          ;Assume fastest rate
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 6
+
+0041 7890            317            MOV     R0,#144
+0043 20B0FD          318            JB      RXD,$
+0046 D8FE            319    BAUDID: DJNZ    R0,$
+0048 158D            320            DEC     TH1
+004A 785E            321            MOV     R0,#94
+004C 30B0F7          322            JNB     RXD,BAUDID
+004F 20B0FD          323            JB      RXD,$           ;Hang-up here until 
+0052 30B0FD          324            JNB     RXD,$
+0055 D28E            325            SETB    TR1
+0057 120106          326            CALL    STROUT
+005A 0D4D4353        327            DB      CR,'MCS-51 TINY BASIC/Metalink-Compa
+005E 2D353120   
+0062 54494E59   
+0066 20424153   
+006A 49432F4D   
+006E 6574616C   
+0072 696E6B2D   
+0076 436F6D70   
+007A 61746962   
+007E 6C652053   
+0082 6F757263   
+0086 652056     
+0089 322E338D        328            DB      ('0'+VERS/10H),'.',('0'+(VERS AND 0F
+008D 02087F          329            JMP     START
+                     330    ;
+0090 D242            331    RUNROM: SETB    EXTMOD
+0092 D241            332            SETB    ROMMOD
+0094 0208A0          333            JMP     XEC
+                     334    ;
+                     335    ;=======
+                     336    ;
+0097                 337    C_IN:
+                     338    ;       Console character input routine.
+                     339    ;       Waits for next input from console device and
+                     340    ;       code in accumulator.
+                     341    ;       If character is <CNTRL-C> process syntax err
+                     342    ;       Adjust lower-case alphabetics to upper case.
+                     343    ;
+0097 3098FD          344    DD005:  JNB     RI,$            ;Wait until characte
+009A E599            345            MOV     A,SBUF          ;Read input characte
+009C C298            346            CLR     RI              ;Clear reception fla
+009E 547F            347            ANL     A,#7FH          ;Mask off data bits.
+00A0 B40303          348            CJNE    A,#03H,C_IN_2   ;Test for CNTRL-C co
+00A3 02012F          349            JMP     SYN_ER          ;Abort if detected.
+                     350    ;
+00A6 B46100          351    C_IN_2: CJNE    A,#'a',$+3      ;Check for lower-cas
+00A9 4007            352            JC      C_IN_1
+00AB B47B00          353            CJNE    A,#'z'+1,$+3
+00AE 5002            354            JNC     C_IN_1
+00B0 54DF            355            ANL     A,#11011111B    ;Force upper-case co
+00B2 22              356    C_IN_1: RET                     ;Return to calling r
+                     357    ;
+                     358    ;=======
+                     359    ;
+                     360    ;
+00B3                 361    NLINE:
+                     362    ;       Transmit <CR><LF> sequence to console device
+                     363    ;
+00B3 740D            364            MOV     A,#CR
+00B5                 365    C_OUT:
+                     366    ;       Console character output routine.
+                     367    ;       Outputs character received in accumulator to
+                     368    ;
+00B5 3099FD          369    DD006:  JNB     TI,$            ;Wait until transmis
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 7
+
+00B8 C299            370    DD007:  CLR     TI              ;Clear interrupt fla
+00BA F599            371            MOV     SBUF,A          ;Write out character
+00BC B40D0A          372            CJNE    A,#CR,COUT_2
+00BF 3099FD          373    DD008:  JNB     TI,$
+00C2 C299            374    DD009:  CLR     TI
+00C4 75990A          375            MOV     SBUF,#LF        ;Output linefeed.
+00C7 8004            376            SJMP    COUT_3
+                     377    ;
+00C9 C3              378    COUT_2: CLR     C
+00CA D55004          379            DJNZ    TABCNT,COUT_1   ;Monitor output fiel
+00CD 755008          380    COUT_3: MOV     TABCNT,#TABSIZ  ;Reload field counte
+00D0 D3              381            SETB    C
+00D1 22              382    COUT_1: RET
+                     383    ;
+                     384    ;=======
+                     385    ;
+                     386    ;
+00D2 30980A          387    CNTRL:  JNB     RI,CNTRET       ;Poll whether charac
+00D5 1197            388            CALL    C_IN
+00D7 B41305          389            CJNE    A,#13H,CNTRET   ;Check if char. is <
+00DA 1197            390    CNTR_2: CALL    C_IN            ;If so, hang up...
+00DC B411FB          391            CJNE    A,#11H,CNTR_2   ;    ...until <CNTRL
+00DF 22              392    CNTRET: RET
+                     393    ;
+                     394    ;=======
+                     395    ;
+                     396    ;
+00E0                 397    SPC:
+                     398    ;       Transmit one or more space characters to con
+                     399    ;       cursor to start of next field.
+                     400    ;
+00E0 7420            401            MOV     A,#' '  ;Load ASCII code for space c
+00E2 11B5            402            CALL    C_OUT
+00E4 50FA            403            JNC     SPC             ;Repeat until at TAB
+00E6 22              404            RET
+                     405    ;
+                     406    ;===============
+                     407    ;
+                     408    ;NIBOUT
+                     409    ;       If low-order nibble in Acc. is non-zero or Z
+                     410    ;       output the corresponding ASCII value and cle
+                     411    ;       Otherwise return without affecting output or
+                     412    ;
+00E7 540F            413    NIBOUT: ANL     A,#0FH          ;Mask out low-order 
+00E9 7003            414            JNZ     NIBO_2          ;Output ASCII code f
+00EB 204807          415            JB      ZERSUP,NIBO_3
+00EE C248            416    NIBO_2: CLR     ZERSUP          ;Mark that non-zero 
+00F0 2403            417            ADD     A,#(ASCTBL-(NIBO_1+1))  ;Offset to s
+00F2 83              418    NIBO_1: MOVC    A,@A+PC         ;Look up correspondi
+00F3 11B5            419            CALL    C_OUT           ;Output character.
+00F5 22              420    NIBO_3: RET
+                     421    ;
+00F6 30313233        422    ASCTBL: DB      '0123456789ABCDEF'
+00FA 34353637   
+00FE 38394142   
+0102 43444546   
+                     423    ;
+                     424    ;=======
+                     425    ;
+                     426    ;STROUT
+                     427    ;       Copy in-line character string to console out
+                     428    ;
+0106 D083            429    STROUT: POP     DPH             ;Access in-line stri
+0108 D082            430            POP     DPL
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 8
+
+010A E4              431    STRO_1: CLR     A
+010B 93              432            MOVC    A,@A+DPTR       ;Read next byte.
+010C A3              433            INC     DPTR            ;Bump pointer.
+010D 10E704          434            JBC     ACC.7,STRO_2    ;Escape after last c
+0110 11B5            435            CALL    C_OUT           ;Output character.
+0112 80F6            436            SJMP    STRO_1          ;Loop until done.
+                     437    ;
+0114 11B5            438    STRO_2: CALL    C_OUT           ;Output character.
+0116 E4              439            CLR     A
+0117 73              440            JMP     @A+DPTR         ;Return to program.
+                     441    ;
+                     442    ;=======
+                     443    ;$EJECT
+0118                 444    ERROUT:
+                     445    ;       Error handling routine common entry point. 
+                     446    ;       (Could retype bad line, etc.)
+                     447    ;
+0118 020882          448            JMP     ERRENT          ;Return to executive
+                     449    ;
+                     450    ;=======
+                     451    ;
+                     452    ;EXP_ER Expression evaluation error.
+011B 3106            453    EXP_ER: CALL    STROUT          ;Output error messag
+011D 484F573F        454            DB      'HOW?',(CR OR 80H)
+0121 8D         
+0122 80F4            455            JMP     ERROUT          ;Return to executive
+                     456    ;
+                     457    ;=======
+                     458    ;
+                     459    ;AES_ER Arithmetic expression stack error handling r
+0124 3106            460    AES_ER: CALL    STROUT          ;Output error messag
+0126 534F5252        461            DB      'SORRY!',(CR OR 80H)
+012A 59218D     
+012D 80E9            462            JMP     ERROUT          ;Return to executive
+                     463    ;
+                     464    ;
+                     465    ;=======
+                     466    ;
+                     467    ;SYN_ER Syntax error handling routine.
+012F 3106            468    SYN_ER: CALL    STROUT          ;Output error messag
+0131 0D574841        469            DB      CR,'WHAT?',(CR OR 80H)
+0135 543F8D     
+0138 80DE            470            JMP     ERROUT          ;Process error.
+                     471    ;
+                     472    ;=======
+                     473    ;$EJECT
+                     474    
+                     475    ;
+                     476    ;       ARITHMETIC SUBROUTINE PACKAGE  (8/12/80)
+                     477    ;
+                     478    ;=======
+                     479    ;
+013A                 480    POP_TOS:
+                     481    ;       Verify that stack holds at least on (16-bit)
+                     482    ;       (Call AES_ER otherwise.)
+                     483    ;       Pop TOS into registers TOS_H and TOS_L,
+                     484    ;       update AESP,
+                     485    ;       and return with R1 pointing to low-order byt
+                     486    ;       Do not affect accumulator contents.
+                     487    ;
+013A A92A            488            MOV     R1,AESP
+013C B92C00          489            CJNE    R1,#AES+1,$+3   ;Compare pointer wit
+013F 4021            490            JC      STK_ER
+0141 FE              491            MOV     TOS_L,A
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 9
+
+0142 E7              492            MOV     A,@R1
+0143 FF              493            MOV     TOS_H,A
+0144 19              494            DEC     R1
+0145 E7              495            MOV     A,@R1
+0146 CE              496            XCH     A,TOS_L         ;Store byte and relo
+0147 19              497            DEC     R1
+0148 892A            498            MOV     AESP,R1
+014A 19              499            DEC     R1
+014B 22              500            RET
+                     501    ;
+                     502    ;=======
+                     503    ;
+014C                 504    POP_ACC:
+                     505    ;       Pop TOS into accumulator and update AESP.
+                     506    ;
+014C A92A            507            MOV     R1,AESP
+014E E7              508            MOV     A,@R1
+014F 152A            509            DEC     AESP
+0151 22              510            RET
+                     511    ;
+                     512    ;=======
+                     513    ;
+0152                 514    PUSH_TOS:
+                     515    ;       Verify that the AES is not full,
+                     516    ;       push registers TOS_H and TOS_L onto AES,
+                     517    ;       and update AESP.
+                     518    ;
+0152 A92A            519            MOV     R1,AESP
+0154 B94D00          520            CJNE    R1,#AES+AESLEN-2,$+3    ;Compare poi
+0157 5009            521            JNC     STK_ER
+0159 09              522            INC     R1
+015A EE              523            MOV     A,TOS_L         ;Push low-order byte
+015B F7              524            MOV     @R1,A
+015C 09              525            INC     R1
+015D EF              526            MOV     A,TOS_H         ;Push high-order byt
+015E F7              527            MOV     @R1,A
+015F 892A            528            MOV     AESP,R1
+0161 22              529            RET
+                     530    ;
+0162 3124            531    STK_ER: CALL    AES_ER
+0164 0F              532            DB      0FH
+                     533    ;
+                     534    ;=======
+                     535    ;
+                     536    ;
+0165                 537    DUPL:
+                     538    ;       Verify that the AES is not full,
+                     539    ;       then duplicate the top element and update AE
+                     540    ;
+0165 A92A            541            MOV     R1,AESP
+0167 B94D00          542            CJNE    R1,#AES+AESLEN-2,$+3    ;Compare poi
+016A 50F6            543            JNC     STK_ER
+016C 19              544            DEC     R1
+016D E7              545            MOV     A,@R1
+016E 09              546            INC     R1
+016F 87F0            547            MOV     B,@R1
+0171 09              548            INC     R1
+0172 F7              549            MOV     @R1,A                   ;Push low-or
+0173 09              550            INC     R1
+0174 A7F0            551            MOV     @R1,B
+0176 892A            552            MOV     AESP,R1
+0178 22              553            RET
+                     554    ;
+                     555    ;=======
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 10
+
+                     556    ;
+                     557    ;LIT    (K)
+                     558    ;       Report error if arithmetic expression stack 
+                     559    ;       Otherwise push the one-byte constant K onto 
+                     560    ;       Return with carry=1, since LIT marks a succe
+                     561    ;
+0179 D083            562    LIT:    POP     DPH             ;Get parameter addre
+017B D082            563            POP     DPL
+017D E4              564            CLR     A
+017E 93              565            MOVC    A,@A+DPTR       ;Read literal value.
+017F 052A            566            INC     AESP            ;Reserve storage on 
+0181 A92A            567            MOV     R1,AESP         ;Point to free entry
+0183 B94F02          568            CJNE    R1,#AES+AESLEN,LIT_1
+0186 809C            569            JMP     AES_ER
+                     570    ;
+0188 F7              571    LIT_1:  MOV     @R1,A           ;Store literal.
+0189 7401            572            MOV     A,#1            ;Branch over constan
+018B D3              573            SETB    C
+018C 73              574            JMP     @A+DPTR         ;Return to IL progra
+                     575    ;
+                     576    ;=======
+                     577    ;$EJECT
+                     578    ;
+                     579    ;       BASIC VARIABLE ACCESSING OPERATIONS  (8/20/8
+                     580    ;       ===== ======== ========= ==========
+                     581    ;
+                     582    ;
+                     583    ;       Direct address mode emulation tables:
+                     584    ;
+018D 80              585    SFRTBL: DB      80H
+018E 90              586            DB      90H
+018F A0              587            DB      0A0H
+0190 B0              588            DB      0B0H
+0191 88              589            DB      88H
+0192 98              590            DB      98H
+0193 A8              591            DB      0A8H
+0194 B8              592            DB      0B8H
+0195 89              593            DB      89H
+0196 8A              594            DB      8AH
+0197 8B              595            DB      8BH
+0198 8C              596            DB      8CH
+0199 8D              597            DB      8DH
+019A 99              598            DB      99H
+  000E               599    NO_SFR  EQU     $-SFRTBL
+                     600    ;
+                     601    ;===
+                     602    ;
+019B 8E80            603    STRTBL: MOV     80H,TOS_L
+019D 22              604            RET
+019E 8E90            605            MOV     90H,TOS_L
+01A0 22              606            RET
+01A1 8EA0            607            MOV     0A0H,TOS_L
+01A3 22              608            RET
+01A4 8EB0            609            MOV     0B0H,TOS_L
+01A6 22              610            RET
+01A7 8E88            611            MOV     88H,TOS_L
+01A9 22              612            RET
+01AA 8E98            613            MOV     98H,TOS_L
+01AC 22              614            RET
+01AD 8EA8            615            MOV     0A8H,TOS_L
+01AF 22              616            RET
+01B0 8EB8            617            MOV     0B8H,TOS_L
+01B2 22              618            RET
+01B3 8E89            619            MOV     89H,TOS_L
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 11
+
+01B5 22              620            RET
+01B6 8E8A            621            MOV     8AH,TOS_L
+01B8 22              622            RET
+01B9 8E8B            623            MOV     8BH,TOS_L
+01BB 22              624            RET
+01BC 8E8C            625            MOV     8CH,TOS_L
+01BE 22              626            RET
+01BF 8E8D            627            MOV     8DH,TOS_L
+01C1 22              628            RET
+01C2 8E99            629            MOV     99H,TOS_L
+01C4 22              630            RET
+                     631    ;
+                     632    ;===
+                     633    ;
+01C5 E580            634    INDTBL: MOV     A,80H
+01C7 22              635            RET
+01C8 E590            636            MOV     A,90H
+01CA 22              637            RET
+01CB E5A0            638            MOV     A,0A0H
+01CD 22              639            RET
+01CE E5B0            640            MOV     A,0B0H
+01D0 22              641            RET
+01D1 E588            642            MOV     A,88H
+01D3 22              643            RET
+01D4 E598            644            MOV     A,98H
+01D6 22              645            RET
+01D7 E5A8            646            MOV     A,0A8H
+01D9 22              647            RET
+01DA E5B8            648            MOV     A,0B8H
+01DC 22              649            RET
+01DD E589            650            MOV     A,89H
+01DF 22              651            RET
+01E0 E58A            652            MOV     A,8AH
+01E2 22              653            RET
+01E3 E58B            654            MOV     A,8BH
+01E5 22              655            RET
+01E6 E58C            656            MOV     A,8CH
+01E8 22              657            RET
+01E9 E58D            658            MOV     A,8DH
+01EB 22              659            RET
+01EC E599            660            MOV     A,99H
+01EE 22              661            RET
+                     662    ;
+                     663    ;$EJECT
+01EF                 664    SFR_ID:
+                     665    ;       Identify which SFR is indicated by the conte
+                     666    ;       Return with acc holding (Index of said regis
+                     667    ;       Call error routine if register number not fo
+                     668    ;
+01EF 90018D          669            MOV     DPTR,#SFRTBL
+01F2 E4              670            CLR     A
+01F3 FD              671            MOV     LP_CNT,A
+01F4 ED              672    SFID_1: MOV     A,LP_CNT
+01F5 93              673            MOVC    A,@A+DPTR
+01F6 69              674            XRL     A,R1
+01F7 7004            675            JNZ     SFID_2
+01F9 ED              676            MOV     A,LP_CNT
+01FA 23              677            RL      A
+01FB 2D              678            ADD     A,LP_CNT
+01FC 22              679            RET
+                     680    ;
+01FD 0D              681    SFID_2: INC     LP_CNT
+01FE ED              682            MOV     A,LP_CNT
+01FF B40EF2          683            CJNE    A,#NO_SFR,SFID_1
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 12
+
+0202 211B            684    ADR_ER: JMP     EXP_ER
+                     685    ;
+                     686    ;=======
+                     687    ;
+0204                 688    STRDIR:
+                     689    ;       Store data byte in ACC into direct on-chip R
+                     690    ;
+0204 FE              691            MOV     TOS_L,A
+0205 E9              692            MOV     A,R1
+0206 20E703          693            JB      ACC.7,STRSFR    ;Direct addresses ab
+0209 EE              694            MOV     A,TOS_L
+020A F7              695            MOV     @R1,A           ;Store low-order byt
+020B 22              696            RET
+                     697    ;
+020C 31EF            698    STRSFR: CALL    SFR_ID
+020E 90019B          699            MOV     DPTR,#STRTBL
+0211 73              700            JMP     @A+DPTR         ;Jump into store seq
+                     701    ;
+                     702    ;=======
+                     703    ;
+0212                 704    FETDIR:
+                     705    ;       Fetch on-chip directly addressed byte indica
+                     706    ;       and return.
+                     707    ;
+0212 E9              708            MOV     A,R1
+0213 20E702          709            JB      ACC.7,FETSFR
+0216 E7              710            MOV     A,@R1
+0217 22              711            RET
+                     712    ;
+0218 31EF            713    FETSFR: CALL    SFR_ID
+021A 9001C5          714            MOV     DPTR,#INDTBL
+021D 73              715            JMP     @A+DPTR
+                     716    ;
+                     717    ;=======
+                     718    ;
+021E                 719    SPLIT_DBA:
+                     720    ;       Called with TOS_L containing a direct on-chi
+                     721    ;       Return the direct &byte& address of encompas
+                     722    ;       register in R1, and load B with a mask conta
+                     723    ;       corresponding to the bit's position in a fie
+                     724    ;
+021E EE              725            MOV     A,TOS_L
+021F 54F8            726            ANL     A,#11111000B
+0221 20E704          727            JB      ACC.7,SPLSFR
+0224 23              728            RL      A
+0225 C4              729            SWAP    A
+0226 2420            730            ADD     A,#20H          ;Address of bit-addr
+0228 F9              731    SPLSFR: MOV     R1,A
+0229 EE              732            MOV     A,TOS_L
+022A 5407            733            ANL     A,#07H          ;Mask off bit-displa
+022C 2403            734            ADD     A,#MSKTBL-MSK_PC
+022E 83              735            MOVC    A,@A+PC         ;Read mask byte.
+022F                 736    MSK_PC:
+022F F5F0            737            MOV     B,A
+0231 22              738            RET
+                     739    ;
+0232 01              740    MSKTBL: DB      00000001B
+0233 02              741            DB      00000010B
+0234 04              742            DB      00000100B
+0235 08              743            DB      00001000B
+0236 10              744            DB      00010000B
+0237 20              745            DB      00100000B
+0238 40              746            DB      01000000B
+0239 80              747            DB      10000000B
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 13
+
+                     748    ;
+                     749    ;=======
+                     750    ;
+                     751    ;
+023A                 752    SEQ_STORE:
+                     753    ;       Same as STORE, below, except that index is r
+                     754    ;       rather than being popped.
+023A D24B            755            SETB    SEQ_FLG
+023C 8002            756            SJMP    STOR_0
+                     757    ;
+                     758    ;
+023E                 759    STORE:
+                     760    ;       When STORE is called, AES contains
+                     761    ;       (TOS:)  2 byte VALUE to be stored,
+                     762    ;               2 byte INDEX of destination variable
+                     763    ;               1 byte TYPE code for variable space.
+                     764    ;                       (0=BASIC variable,
+                     765    ;                        1=DBYTE,
+                     766    ;                        2=RBIT,
+                     767    ;                        3=XBYTE,
+                     768    ;                        4=CBYTE.)
+                     769    ;       Store (VAR_1) into appropriate variable memo
+                     770    ;
+023E C24B            771            CLR     SEQ_FLG
+0240 313A            772    STOR_0: CALL    POP_TOS
+0242 8E08            773            MOV     TMP0,TOS_L
+0244 8F09            774            MOV     TMP1,TOS_H
+0246 313A            775            CALL    POP_TOS
+0248 314C            776            CALL    POP_ACC         ;Load TYPE code.
+024A 304B06          777            JNB     SEQ_FLG,STOR_1  ;Jump forward if sim
+024D 052A            778            INC     AESP
+024F 052A            779            INC     AESP
+0251 052A            780            INC     AESP
+0253 900258          781    STOR_1: MOV     DPTR,#STRJTB
+0256 93              782            MOVC    A,@A+DPTR
+0257 73              783            JMP     @A+DPTR
+                     784    ;
+0258 05              785    STRJTB: DB      STRVAR-STRJTB
+0259 23              786            DB      STRDBY-STRJTB
+025A 29              787            DB      STRRBI-STRJTB
+025B 3E              788            DB      STRXBY-STRJTB
+025C 3E              789            DB      STRCBY-STRJTB
+                     790    ;
+                     791    ;=======
+                     792    ;
+                     793    ;       All of the following routines are called wit
+                     794    ;       TOS_L holding the low-order address of the d
+                     795    ;       TOS_H holding the high-order address (if nec
+                     796    ;       and <TMP1><TMP0> holding the 8- or 16-bit da
+                     797    ;
+025D EE              798    STRVAR: MOV     A,TOS_L
+025E 23              799            RL      A               ;Multiply by two for
+025F 20400D          800            JB      EXTVAR,STREXT   ;Branch if vars in e
+0262 2410            801            ADD     A,#US_VAR       ;Offset for variable
+0264 F9              802            MOV     R1,A
+0265 24D9            803            ADD     A,#-(US_VAR+2*NO_VAR-1) ;Compare wit
+0267 4099            804            JC      ADR_ER
+0269 A708            805            MOV     @R1,TMP0
+026B 09              806            INC     R1
+026C A709            807            MOV     @R1,TMP1
+026E 22              808            RET
+                     809    ;
+026F F9              810    STREXT: MOV     R1,A
+0270 75A020          811    DD001:  MOV     P2,#HIGH(EXTRAM)
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 14
+
+0273 E508            812            MOV     A,TMP0
+0275 F3              813            MOVX    @R1,A
+0276 09              814            INC     R1              ;Bump pointers.
+0277 E509            815            MOV     A,TMP1          ;Move high-order byt
+0279 F3              816            MOVX    @R1,A
+027A 22              817            RET
+                     818    ;
+                     819    ;===
+                     820    ;
+027B EE              821    STRDBY: MOV     A,TOS_L         ;Load acc. with low-
+027C F9              822            MOV     R1,A
+027D E508            823            MOV     A,TMP0
+027F 8083            824            JMP     STRDIR
+                     825    ;
+                     826    ;===
+                     827    ;
+0281 511E            828    STRRBI: CALL    SPLIT_DBA
+0283 5112            829            CALL    FETDIR
+0285 FE              830            MOV     TOS_L,A
+0286 E508            831            MOV     A,TMP0
+0288 20E006          832            JB      ACC.0,SETRBI
+                     833    ;
+                     834    ;       Clear RBIT.
+                     835    ;
+028B E5F0            836            MOV     A,B
+028D F4              837            CPL     A
+028E 5E              838            ANL     A,TOS_L
+028F 4104            839            JMP     STRDIR
+                     840    ;
+0291 E5F0            841    SETRBI: MOV     A,B
+0293 4E              842            ORL     A,TOS_L
+0294 4104            843            JMP     STRDIR
+                     844    ;
+                     845    ;===
+                     846    ;
+0296                 847    STRXBY:
+0296 8FA0            848    STRCBY: MOV     P2,TOS_H
+0298 EE              849            MOV     A,TOS_L
+0299 F9              850            MOV     R1,A
+029A E508            851            MOV     A,TMP0
+029C F3              852            MOVX    @R1,A
+029D 22              853            RET
+                     854    ;
+                     855    ;===============
+                     856    ;
+                     857    ;
+029E                 858    SEQ_FETCH:
+                     859    ;       Same as FETCH, below, except that index is r
+                     860    ;       rather than being popped.
+029E D24B            861            SETB    SEQ_FLG
+02A0 8002            862            SJMP    FET_0
+                     863    ;
+                     864    ;
+02A2                 865    FETCH:
+                     866    ;       When FETCH is called, AES contains
+                     867    ;       (TOS:)  2 byte INDEX of source variable,
+                     868    ;               1 byte TYPE code for variable space.
+                     869    ;                       (0=BASIC variable,
+                     870    ;                        1=DBYTE,
+                     871    ;                        2=RBIT,
+                     872    ;                        3=XBYTE,
+                     873    ;                        4=CBYTE.)
+                     874    ;       Read 8- or 16-bit variable from the appropri
+                     875    ;       memory at location of (INDEX) and return on 
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 15
+
+                     876    ;
+02A2 C24B            877            CLR     SEQ_FLG
+02A4 313A            878    FET_0:  CALL    POP_TOS
+02A6 314C            879            CALL    POP_ACC
+02A8 304B06          880            JNB     SEQ_FLG,FET_1   ;Jump forward if sim
+02AB 052A            881            INC     AESP
+02AD 052A            882            INC     AESP
+02AF 052A            883            INC     AESP
+02B1 9002B6          884    FET_1:  MOV     DPTR,#FETJTB
+02B4 93              885            MOVC    A,@A+DPTR
+02B5 73              886            JMP     @A+DPTR
+                     887    ;
+02B6 05              888    FETJTB: DB      FETVAR-FETJTB
+02B7 25              889            DB      FETDBY-FETJTB
+02B8 2B              890            DB      FETRBI-FETJTB
+02B9 37              891            DB      FETXBY-FETJTB
+02BA 3E              892            DB      FETCBY-FETJTB
+                     893    ;
+                     894    ;=======
+                     895    ;
+                     896    ;       All of the following routines are called wit
+                     897    ;       TOS_L holding the low-order index of the des
+                     898    ;       and TOS_H holding the high-order index (if n
+                     899    ;
+02BB EE              900    FETVAR: MOV     A,TOS_L
+02BC 23              901            RL      A               ;Correct for double-
+02BD 20400E          902            JB      EXTVAR,FETEXT
+02C0 2410            903            ADD     A,#US_VAR       ;Offset for variable
+02C2 F9              904            MOV     R1,A            ;Index to variable s
+02C3 24D9            905            ADD     A,#-(US_VAR+2*NO_VAR-1)
+02C5 4012            906            JC      FETERR
+02C7 E7              907            MOV     A,@R1           ;Load low-order byte
+02C8 FE              908            MOV     TOS_L,A         ;And store on AES.
+02C9 09              909            INC     R1              ;Bump pointer.
+02CA E7              910            MOV     A,@R1           ;Transfer high-order
+02CB FF              911            MOV     TOS_H,A
+02CC 2152            912            JMP     PUSH_TOS
+                     913    ;
+                     914    ;===
+                     915    ;
+02CE F9              916    FETEXT: MOV     R1,A            ;Index to variable s
+02CF 75A020          917    DD002:  MOV     P2,#HIGH(EXTRAM)
+02D2 E3              918            MOVX    A,@R1           ;Load low-order byte
+02D3 FE              919            MOV     TOS_L,A         ;And store on AES.
+02D4 09              920            INC     R1              ;Bump pointers.
+02D5 E3              921            MOVX    A,@R1           ;Transfer high-order
+02D6 FF              922            MOV     TOS_H,A
+02D7 2152            923            JMP     PUSH_TOS
+                     924    ;
+02D9 4102            925    FETERR: JMP     ADR_ER
+                     926    ;
+                     927    ;===
+                     928    ;
+02DB EE              929    FETDBY: MOV     A,TOS_L
+02DC F9              930            MOV     R1,A
+02DD 5112            931            CALL    FETDIR
+02DF 8019            932            SJMP    FETBDN          ;Byte fetch done.
+                     933    ;
+                     934    ;===
+                     935    ;
+02E1 511E            936    FETRBI: CALL    SPLIT_DBA
+02E3 5112            937            CALL    FETDIR
+02E5 55F0            938            ANL     A,B
+02E7 24FF            939            ADD     A,#0FFH
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 16
+
+02E9 E4              940            CLR     A
+02EA 33              941            RLC     A
+02EB 800D            942            SJMP    FETBDN
+                     943    ;
+                     944    ;===
+                     945    ;
+02ED 8FA0            946    FETXBY: MOV     P2,TOS_H
+02EF EE              947            MOV     A,TOS_L
+02F0 F9              948            MOV     R1,A
+02F1 E3              949            MOVX    A,@R1
+02F2 8006            950            SJMP    FETBDN
+                     951    ;
+                     952    ;===
+                     953    ;
+02F4 8F83            954    FETCBY: MOV     DPH,TOS_H
+02F6 8E82            955            MOV     DPL,TOS_L
+02F8 E4              956            CLR     A
+02F9 93              957            MOVC    A,@A+DPTR
+02FA 7F00            958    FETBDN: MOV     TOS_H,#00H      ;FETCH sequence for 
+02FC FE              959            MOV     TOS_L,A         ;FETCH sequence for 
+02FD 2152            960            JMP     PUSH_TOS
+                     961    ;
+                     962    ;=======
+                     963    ;$EJECT
+                     964    ;
+                     965    ;CREATE
+                     966    ;       Test the contents of Acc.
+                     967    ;       If CHAR holds the ASCII code for a legitimat
+                     968    ;       create a two-byte entry in <TOS_H><TOS_L> ho
+                     969    ;       and return with CY set.
+                     970    ;       Otherwise, return with CY cleared.
+                     971    ;
+02FF 24D0            972    CREATE: ADD     A,#-'0'         ;Correct for ASCII d
+0301 B40A00          973            CJNE    A,#10,$+3       ;Compare to maximum 
+0304 5005            974            JNC     CREA_1          ;Abort if first char
+0306 FE              975            MOV     TOS_L,A         ;Save initial digit 
+0307 7F00            976            MOV     TOS_H,#0        ;Clear high-order bi
+0309 C24D            977            CLR     H_FLG
+030B 22              978    CREA_1: RET
+                     979    ;
+                     980    ;===============
+                     981    ;
+                     982    ;APPEND
+                     983    ;       Test ASCII code in Acc.
+                     984    ;       If it is a legal digit in the current radix,
+                     985    ;       modify <TOS_H><TOS_L> to include this digit 
+                     986    ;       Otherwise leave AES and CHAR unchanged and r
+                     987    ;       Operating mode determined by HEXMOD flag (1=
+                     988    ;
+030C 204D3E          989    APPEND: JB      H_FLG,APND_2    ;Nothing allowed aft
+030F 24D0            990            ADD     A,#-'0'         ;Correct for ASCII o
+0311 B40A00          991            CJNE    A,#10,$+3       ;Verify whether lega
+0314 4013            992            JC      APND_1          ;Insert decimal digi
+0316 304434          993            JNB     HEXMOD,APND_2   ;If in decimal mode,
+0319 24EF            994            ADD     A,#'0'-'A'      ;Acc now equals 0 if
+031B B40600          995            CJNE    A,#6,$+3
+031E 4007            996            JC      APND_4          ;Process Hex digit.
+                     997    ;
+                     998    ;       Char was not hexidecimal digit, but if it wa
+                     999    ;
+0320 B4072A         1000            CJNE    A,#'H'-'A',APND_2       ;Compare ori
+0323 D24D           1001            SETB    H_FLG           ;Mark that 'H' was d
+0325 D3             1002            SETB    C
+0326 22             1003            RET
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 17
+
+                    1004    ;
+0327 240A           1005    APND_4: ADD     A,#10           ;Value of lowest hex
+0329 CE             1006    APND_1: XCH     A,TOS_L         ;Save nibble to be a
+032A 75F00A         1007            MOV     B,#10           ;(Assuming radix=dec
+032D 304403         1008            JNB     HEXMOD,XRAD_1   ;Skip ahead if assum
+0330 75F010         1009            MOV     B,#16           ;If mode is actually
+0333 C0F0           1010    XRAD_1: PUSH    B               ;Save for re-use.
+0335 A4             1011            MUL     AB              ;Multiply by radix.
+0336 2E             1012            ADD     A,TOS_L         ;Append new digit.
+0337 FE             1013            MOV     TOS_L,A         ;Save low-order shif
+0338 E4             1014            CLR     A
+0339 35F0           1015            ADDC    A,B             ;Incremented high-or
+033B CF             1016            XCH     A,TOS_H
+033C D0F0           1017            POP     B
+033E A4             1018            MUL     AB
+033F 2F             1019            ADD     A,TOS_H
+0340 FF             1020            MOV     TOS_H,A
+0341 72E7           1021            ORL     C,ACC.7         ;Detect if most sign
+0343 E5F0           1022            MOV     A,B
+0345 34FF           1023            ADDC    A,#0FFH         ;Simulate "ORL  C,NZ
+0347 B044           1024            ANL     C,/HEXMOD       ;Overflow only relev
+0349 4004           1025            JC      APN_ER          ;Error if bit 7 over
+034B D3             1026            SETB    C               ;CHAR processed as l
+034C 22             1027            RET
+                    1028    ;
+034D C3             1029    APND_2: CLR     C
+034E 22             1030            RET
+                    1031    ;
+                    1032    ;
+034F 311B           1033    APN_ER: CALL    EXP_ER          ;Indicate illegal en
+0351 02             1034            DB      2
+                    1035    ;
+                    1036    ;$EJECT
+                    1037    ;
+0352                1038    OV_TST:
+                    1039    ;       If OV is set and operation is BCD mode then 
+                    1040    ;
+0352 A2D2           1041            MOV     C,OV
+0354 B044           1042            ANL     C,/HEXMOD
+0356 4001           1043            JC      EXP_OV
+0358 22             1044            RET
+                    1045    ;
+0359 311B           1046    EXP_OV: CALL    EXP_ER
+035B 06             1047            DB      6
+                    1048    ;
+                    1049    ;=======
+                    1050    ;
+035C E7             1051    ADD_16: MOV     A,@R1           ;Add low-order bytes
+035D 2E             1052            ADD     A,TOS_L
+035E F7             1053            MOV     @R1,A           ;Save sum.
+035F 09             1054            INC     R1
+0360 E7             1055            MOV     A,@R1           ;Add high-order byte
+0361 3F             1056            ADDC    A,TOS_H
+0362 F7             1057            MOV     @R1,A           ;Save sum.
+0363 22             1058            RET
+                    1059    ;
+                    1060    ;=======
+                    1061    ;
+                    1062    ;
+0364                1063    IADD:
+                    1064    ;       Pop VAR from AES (two bytes).
+                    1065    ;       TOS <= TOS + VAR
+                    1066    ;
+0364 313A           1067            CALL    POP_TOS
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 18
+
+0366 715C           1068            CALL    ADD_16
+0368 80E8           1069            JMP     OV_TST
+                    1070    ;
+                    1071    ;===============
+                    1072    ;
+                    1073    ;ISUB
+                    1074    ;       Pop VAR from AES (two bytes).
+                    1075    ;       TOS <= TOS - VAR
+                    1076    ;
+                    1077    ;
+036A 313A           1078    ISUB:   ACALL   POP_TOS
+036C C3             1079            CLR     C               ;Set up for subtract
+036D E7             1080            MOV     A,@R1           ;Subtract low-order 
+036E 9E             1081            SUBB    A,TOS_L
+036F F7             1082            MOV     @R1,A           ;Save difference.
+0370 09             1083            INC     R1              ;Bump pointers.
+0371 E7             1084            MOV     A,@R1           ;Subtract high-order
+0372 9F             1085            SUBB    A,TOS_H
+0373 F7             1086            MOV     @R1,A           ;Save difference.
+0374 80DC           1087            JMP     OV_TST
+                    1088    ;
+                    1089    ;=======
+                    1090    ;
+                    1091    ;
+0376                1092    IAND:
+                    1093    ;       Pop VAR from AES (two bytes).
+                    1094    ;       TOS <= TOS AND VAR
+                    1095    ;
+0376 313A           1096            CALL    POP_TOS
+0378 E7             1097            MOV     A,@R1           ;AND low-order bytes
+0379 5E             1098            ANL     A,TOS_L
+037A F7             1099            MOV     @R1,A           ;Save result.
+037B 09             1100            INC     R1
+037C E7             1101            MOV     A,@R1           ;AND high-order byte
+037D 5F             1102            ANL     A,TOS_H
+037E F7             1103            MOV     @R1,A           ;Save result.
+037F 22             1104            RET
+                    1105    ;
+                    1106    ;=======
+                    1107    ;
+                    1108    ;
+0380                1109    IOR:
+                    1110    ;       Pop VAR from AES (two bytes).
+                    1111    ;       TOS <= TOS OR VAR
+                    1112    ;
+0380 313A           1113            CALL    POP_TOS
+0382 E7             1114            MOV     A,@R1           ;OR low-order bytes.
+0383 4E             1115            ORL     A,TOS_L
+0384 F7             1116            MOV     @R1,A           ;Save result.
+0385 09             1117            INC     R1
+0386 E7             1118            MOV     A,@R1           ;OR high-order bytes
+0387 4F             1119            ORL     A,TOS_H
+0388 F7             1120            MOV     @R1,A           ;Save result.
+0389 22             1121            RET
+                    1122    ;
+                    1123    ;=======
+                    1124    ;
+                    1125    ;
+038A                1126    IXOR:
+                    1127    ;       Pop VAR from AES (two bytes).
+                    1128    ;       TOS <= TOS XOR VAR
+                    1129    ;
+038A 313A           1130            CALL    POP_TOS
+038C E7             1131            MOV     A,@R1           ;XOR low-order bytes
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 19
+
+038D 6E             1132            XRL     A,TOS_L
+038E F7             1133            MOV     @R1,A           ;Save result.
+038F 09             1134            INC     R1
+0390 E7             1135            MOV     A,@R1           ;XOR high-order byte
+0391 6F             1136            XRL     A,TOS_H
+0392 F7             1137            MOV     @R1,A           ;Save result.
+0393 22             1138            RET
+                    1139    ;
+                    1140    ;===============
+                    1141    ;
+                    1142    ;
+0394                1143    NEG:
+                    1144    ;       TOS <= -TOS
+                    1145    ;
+0394 C3             1146            CLR     C
+0395 B24A           1147            CPL     SGN_FLG
+0397 A92A           1148    NEG_0:  MOV     R1,AESP         ;Compute variable ad
+0399 19             1149            DEC     R1              ;Index for low-order
+039A E4             1150            CLR     A               ;Subtract VAR_1 from
+039B 97             1151            SUBB    A,@R1
+039C F7             1152            MOV     @R1,A           ;Save difference.
+039D 09             1153            INC     R1              ;Bump pointer.
+039E E4             1154            CLR     A
+039F 97             1155            SUBB    A,@R1           ;Subtract high-order
+03A0 F7             1156            MOV     @R1,A           ;Save difference.
+03A1 80AF           1157            JMP     OV_TST
+                    1158    ;
+                    1159    ;=======
+                    1160    ;
+                    1161    ;
+03A3                1162    ICPL:
+                    1163    ;       TOS <= /TOS  (ones complement)
+03A3 D3             1164            SETB    C
+03A4 80F1           1165            SJMP    NEG_0
+                    1166    ;
+                    1167    ;===============
+                    1168    ;
+                    1169    ;
+03A6                1170    IABS:
+                    1171    ;       If in decimal mode and TOS < 0 
+                    1172    ;       then complement SGN_FLG and negate TOS.
+                    1173    ;
+03A6 A92A           1174            MOV     R1,AESP
+03A8 E7             1175            MOV     A,@R1
+03A9 A2E7           1176            MOV     C,ACC.7
+03AB B044           1177            ANL     C,/HEXMOD
+03AD 40E5           1178            JC      NEG
+03AF 22             1179            RET
+                    1180    ;
+                    1181    ;=======
+                    1182    ;
+03B0                1183    NEG_IF_NEG:
+                    1184    ;       If SGN_FLG is set then negate TOS and comple
+                    1185    ;       else return with TOS unchanged.
+03B0 204AE1         1186            JB      SGN_FLG,NEG
+03B3 22             1187            RET
+                    1188    ;
+                    1189    ;=======
+                    1190    ;
+                    1191    ;
+03B4                1192    IINC:
+                    1193    ;       TOS <= TOS+1
+                    1194    ;
+03B4 A92A           1195            MOV     R1,AESP         ;Compute variable ad
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 20
+
+03B6 19             1196            DEC     R1              ;Index for low-order
+03B7 07             1197            INC     @R1
+03B8 B70002         1198            CJNE    @R1,#00,IINC_1
+03BB 09             1199            INC     R1              ;Bump pointer.
+03BC 07             1200            INC     @R1
+03BD 22             1201    IINC_1: RET
+                    1202    ;
+                    1203    ;=======
+                    1204    ;
+03BE                1205    MUL_16:
+                    1206    ;       Multiply unsigned 16-bit quantity in <TOS_H>
+                    1207    ;       on top of stack, and return with product on 
+                    1208    ;       If product exceeds 16-bits, set OV flag.
+                    1209    ;
+03BE C2D5           1210            CLR     F0              ;Initialize overflow
+03C0 A92A           1211            MOV     R1,AESP         ;Point to MSB of NOS
+03C2 E7             1212            MOV     A,@R1
+03C3 6005           1213            JZ      IMUL_1          ;High-order byte of 
+03C5 EF             1214            MOV     A,TOS_H
+03C6 6002           1215            JZ      IMUL_1
+03C8 D2D5           1216            SETB    F0              ;Mark that both para
+03CA 19             1217    IMUL_1: DEC     R1              ;Index low-order NOS
+03CB E7             1218            MOV     A,@R1
+03CC 8FF0           1219            MOV     B,TOS_H
+03CE A4             1220            MUL     AB              ;Low-order product.
+03CF 30D202         1221            JNB     OV,IMUL_2
+03D2 D2D5           1222            SETB    F0
+03D4 09             1223    IMUL_2: INC     R1
+03D5 C7             1224            XCH     A,@R1           ;Save low-order prod
+03D6 8EF0           1225            MOV     B,TOS_L
+03D8 A4             1226            MUL     AB
+03D9 30D202         1227            JNB     OV,IMUL_3       ;Mark if overflow.
+03DC D2D5           1228            SETB    F0
+03DE 27             1229    IMUL_3: ADD     A,@R1
+03DF F7             1230            MOV     @R1,A           ;Save high-order sum
+03E0 72D5           1231            ORL     C,F0
+03E2 92D5           1232            MOV     F0,C
+03E4 19             1233            DEC     R1              ;Address low-order N
+03E5 E7             1234            MOV     A,@R1
+03E6 8EF0           1235            MOV     B,TOS_L
+03E8 A4             1236            MUL     AB
+03E9 F7             1237            MOV     @R1,A
+03EA E5F0           1238            MOV     A,B
+03EC 09             1239            INC     R1
+03ED 27             1240            ADD     A,@R1
+03EE F7             1241            MOV     @R1,A           ;Save high-order pro
+03EF 72D5           1242            ORL     C,F0            ;Check if carry or s
+03F1 72E7           1243            ORL     C,ACC.7         ;Check if sign-bit s
+03F3 92D2           1244            MOV     OV,C
+03F5 22             1245            RET
+                    1246    ;
+                    1247    ;=======
+                    1248    ;
+                    1249    ;
+03F6                1250    IMUL:
+                    1251    ;       Pop VAR from AES (two bytes).
+                    1252    ;       TOS <= TOS * VAR
+                    1253    ;
+03F6 C24A           1254            CLR     SGN_FLG         ;Initialize sign mon
+03F8 71A6           1255            CALL    IABS            ;Take absolute value
+03FA 313A           1256            CALL    POP_TOS         ;Pop top entry.
+03FC 71A6           1257            CALL    IABS            ;Take absolute value
+03FE 71BE           1258            CALL    MUL_16
+0400 7152           1259            CALL    OV_TST          ;Check if OV releven
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 21
+
+0402 71B0           1260            CALL    NEG_IF_NEG
+0404 22             1261            RET
+                    1262    ;
+                    1263    ;===============
+                    1264    ;
+                    1265    ;
+0405 D24C           1266    IMOD:   SETB    MOD_FLG         ;Indicate modulo ent
+0407 8002           1267            SJMP    IDIV_0
+                    1268    ;
+                    1269    ;=======
+                    1270    ;
+                    1271    ;
+0409                1272    IDIV:
+                    1273    ;       Pop VAR from AES (two bytes).
+                    1274    ;       TOS <= TOS / VAR
+                    1275    ;       If divide-by-zero attempted report error.
+                    1276    ;
+0409 C24C           1277            CLR     MOD_FLG         ;Indicate division e
+040B D24A           1278    IDIV_0: SETB    SGN_FLG         ;Initialize sign mon
+040D 71A6           1279            CALL    IABS
+040F 7194           1280            CALL    NEG
+0411 313A           1281            CALL    POP_TOS
+                    1282    ;???
+                    1283    ; The next line of code added by lss 21-dec-1982
+                    1284    ;???
+0413 EE             1285            mov     a,tos_l
+0414 4F             1286            ORL     A,TOS_H
+0415 604D           1287            JZ      DIV_NG
+0417 A24A           1288            MOV     C,SGN_FLG
+0419 B04C           1289            ANL     C,/MOD_FLG      ;Clear SGN_FLG if MO
+041B 924A           1290            MOV     SGN_FLG,C
+041D 71A6           1291            CALL    IABS
+041F F509           1292            MOV     TMP1,A
+0421 19             1293            DEC     R1
+0422 E7             1294            MOV     A,@R1
+0423 F508           1295            MOV     TMP0,A
+0425 E4             1296            CLR     A
+0426 F50B           1297            MOV     TMP3,A
+0428 F50A           1298            MOV     TMP2,A
+042A 7D11           1299            MOV     LP_CNT,#17
+042C C3             1300            CLR     C
+042D 8017           1301            SJMP    DIV_RP
+                    1302    ;
+042F E50A           1303    DIV_LP: MOV     A,TMP2
+0431 33             1304            RLC     A
+0432 F50A           1305            MOV     TMP2,A
+0434 C50B           1306            XCH     A,TMP3
+0436 33             1307            RLC     A
+0437 C50B           1308            XCH     A,TMP3
+0439 2E             1309            ADD     A,TOS_L
+043A F50C           1310            MOV     TMP4,A
+043C E50B           1311            MOV     A,TMP3
+043E 3F             1312            ADDC    A,TOS_H
+043F 5005           1313            JNC     DIV_RP
+0441 850C0A         1314            MOV     TMP2,TMP4
+0444 F50B           1315            MOV     TMP3,A
+0446 E508           1316    DIV_RP: MOV     A,TMP0
+0448 33             1317            RLC     A
+0449 F508           1318            MOV     TMP0,A
+044B E509           1319            MOV     A,TMP1
+044D 33             1320            RLC     A
+044E F509           1321            MOV     TMP1,A
+0450 DDDD           1322            DJNZ    LP_CNT,DIV_LP
+0452 204C07         1323            JB      MOD_FLG,DIV_1
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 22
+
+0455 A708           1324            MOV     @R1,TMP0
+0457 09             1325            INC     R1
+0458 A709           1326            MOV     @R1,TMP1
+045A 8005           1327            SJMP    DIV_2
+                    1328    ;
+045C A70A           1329    DIV_1:  MOV     @R1,TMP2
+045E 09             1330            INC     R1
+045F A70B           1331            MOV     @R1,TMP3
+0461 71B0           1332    DIV_2:  CALL    NEG_IF_NEG
+0463 22             1333            RET
+                    1334    ;
+0464 6159           1335    DIV_NG: AJMP    EXP_OV          ;Report expression o
+                    1336    ;
+                    1337    ;===============
+                    1338    ;
+                    1339    ;$EJECT
+                    1340    ;
+                    1341    ;
+0466                1342    RND:
+                    1343    ;       Generate a new 16-bit random number from RND
+                    1344    ;       and push onto the AES.
+0466 AE0D           1345            MOV     TOS_L,SEED_L
+0468 AF0E           1346            MOV     TOS_H,SEED_H
+046A 3152           1347            CALL    PUSH_TOS
+046C 7E55           1348            MOV     TOS_L,#LOW(25173)
+046E 7F62           1349            MOV     TOS_H,#HIGH(25173)
+0470 71BE           1350            CALL    MUL_16
+0472 7E19           1351            MOV     TOS_L,#LOW(13849)
+0474 7F36           1352            MOV     TOS_H,#HIGH(13849)
+0476 A92A           1353            MOV     R1,AESP
+0478 19             1354            DEC     R1
+0479 715C           1355            CALL    ADD_16
+047B 313A           1356            CALL    POP_TOS
+                    1357    ;
+                    1358    ;???
+                    1359    ; The code from here to label no_problem added by ls
+                    1360    ; to cure a extraneous overflow if seed=8000h.
+                    1361    ;???
+                    1362    ;
+047D BE0007         1363            cjne    tos_l,#0,no_problem
+0480 BF8004         1364            cjne    tos_h,#80h,no_problem
+0483                1365    big_problem:                               ; tos=800
+0483 7E2A           1366            mov     tos_l,#low(12586)          ; when co
+0485 7F31           1367            mov     tos_h,#high(12586)         ; Load th
+0487                1368    no_problem:
+0487 8E0D           1369            MOV     SEED_L,TOS_L
+0489 8F0E           1370            MOV     SEED_H,TOS_H
+048B 3152           1371            CALL    PUSH_TOS
+048D 22             1372            RET
+                    1373    ;
+                    1374    ;===============
+                    1375    ;
+                    1376    ;
+048E                1377    CMPR:
+                    1378    ;       When CMPR is called, AES contains:
+                    1379    ;       (TOS:)  VAR_2 (two bytes),
+                    1380    ;               C_CODE (one byte),
+                    1381    ;               VAR_1 (two bytes).
+                    1382    ;       Pop all 5 bytes from stack and test relation
+                    1383    ;           If C_CODE=010 then test whether (VAR_1) 
+                    1384    ;           If C_CODE=100 then test whether (VAR_1) 
+                    1385    ;           If C_CODE=110 then test whether (VAR_1) 
+                    1386    ;           If C_CODE=101 then test whether (VAR_1) 
+                    1387    ;           If C_CODE=001 then test whether (VAR_1) 
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 23
+
+                    1388    ;           If C_CODE=011 then test whether (VAR_1) 
+                    1389    ;       If true then return 0001H on AES;
+                    1390    ;       otherwise return 0000H.
+                    1391    ;
+048E 313A           1392            CALL    POP_TOS
+0490 314C           1393            CALL    POP_ACC
+0492 F5F0           1394            MOV     B,A
+0494 A92A           1395            MOV     R1,AESP
+0496 19             1396            DEC     R1
+0497 C3             1397            CLR     C               ;...in preparation f
+0498 E7             1398            MOV     A,@R1           ;Compare low-order p
+0499 9E             1399            SUBB    A,TOS_L
+049A 09             1400            INC     R1              ;Bump pointer.
+049B C7             1401            XCH     A,@R1           ;Save difference.
+049C 204406         1402            JB      HEXMOD,CMPR_4
+049F 6480           1403            XRL     A,#80H          ;Offset variable by 
+04A1 CF             1404            XCH     A,TOS_H
+04A2 6480           1405            XRL     A,#80H
+04A4 CF             1406            XCH     A,TOS_H
+04A5 9F             1407    CMPR_4: SUBB    A,TOS_H
+04A6 47             1408            ORL     A,@R1           ;Add any non-zero hi
+04A7 7004           1409            JNZ     CMPR_1          ;Jump ahead VAR_1 <>
+                    1410    ;
+                    1411    ;       VAR_1 = VAR_2:
+                    1412    ;
+04A9 A2F1           1413            MOV     C,B.1           ;Load VAR_1 = VAR_2 
+04AB 8008           1414            SJMP    PUSH_C
+                    1415    ;
+04AD 4004           1416    CMPR_1: JC      CMPR_2          ;Jump ahead if VAR_1
+                    1417    ;
+                    1418    ;       VAR_1 > VAR_2:
+                    1419    ;
+04AF A2F0           1420            MOV     C,B.0           ;Load VAR_1 > VAR_2 
+04B1 8002           1421            SJMP    PUSH_C
+                    1422    ;
+                    1423    ;       VAR_1 < VAR_2:
+                    1424    ;
+04B3 A2F2           1425    CMPR_2: MOV     C,B.2           ;Load VAR_1 < VAR_2 
+04B5 E4             1426    PUSH_C: CLR     A
+04B6 F7             1427            MOV     @R1,A
+04B7 33             1428            RLC     A
+04B8 19             1429            DEC     R1
+04B9 F7             1430            MOV     @R1,A
+04BA 22             1431            RET
+                    1432    ;
+                    1433    ;$EJECT
+                    1434    
+                    1435    ;       BASIC SOURCE PROGRAM LINE ACCESSING ROUTINES
+                    1436    ;       ===== ====== ======= ==== ======= ==========
+                    1437    ;
+                    1438    ;       The general methodology of the various parsi
+                    1439    ;       The POINTER (PNTR_L, PNTR_H) is used to indi
+                    1440    ;       source character or string to be parsed
+                    1441    ;       by routines TST, TSTV, TSTN, TSTL, and TSTS.
+                    1442    ;       GET_C reads the indicated character from the
+                    1443    ;       program buffer space into acc. and returns.
+                    1444    ;       READ_CHAR reads the character into CHAR as w
+                    1445    ;       increments the 16-bit pointer.
+                    1446    ;       When done, each routine calls D_BLANK to rem
+                    1447    ;       and leaves READ_CHAR ready to fetch the next
+                    1448    ;
+                    1449    ;=======
+                    1450    ;
+                    1451    ;REWIND
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 24
+
+                    1452    ;       Reset Cursor to start of current program buf
+                    1453    ;
+04BB C249           1454    REWIND: CLR     CHAR_FLG
+04BD 204105         1455            JB      ROMMOD,REWROM
+04C0 7A20           1456            MOV     PNTR_H,#HIGH(EXTRAM)
+04C2 7834           1457            MOV     PNTR_L,#LOW(EXTRAM)
+04C4 22             1458            RET
+                    1459    ;
+04C5 204205         1460    REWROM: JB      EXTMOD,RWXROM
+04C8 7A0C           1461            MOV     PNTR_H,#HIGH(INTROM)
+04CA 7838           1462            MOV     PNTR_L,#LOW(INTROM)
+04CC 22             1463            RET
+                    1464    ;
+04CD 7A10           1465    RWXROM: MOV     PNTR_H,#HIGH(EXTROM)
+04CF 7880           1466            MOV     PNTR_L,#LOW(EXTROM)
+04D1 22             1467            RET
+                    1468    ;
+                    1469    ;=======
+                    1470    ;
+04D2                1471    SAVE_PNTR:
+                    1472    ;       Save PNTR variables in cursor.
+                    1473    ;
+04D2 8851           1474            MOV     CURS_L,PNTR_L
+04D4 8A52           1475            MOV     CURS_H,PNTR_H
+04D6 8C53           1476            MOV     C_SAVE,CHAR
+04D8 22             1477            RET
+                    1478    ;
+                    1479    ;=======
+                    1480    ;
+04D9                1481    LOAD_PNTR:
+                    1482    ;       Reload pointer with value saved earlier by S
+                    1483    ;
+04D9 AA52           1484            MOV     PNTR_H,CURS_H
+04DB A851           1485            MOV     PNTR_L,CURS_L
+04DD AC53           1486            MOV     CHAR,C_SAVE
+04DF 22             1487            RET
+                    1488    ;
+                    1489    ;=======
+                    1490    ;
+04E0                1491    GET_C:
+                    1492    ;       Read character from logical buffer space int
+                    1493    ;
+04E0 204302         1494            JB      RUNMOD,GET_BUF
+04E3 E6             1495            MOV     A,@PNTR_L
+04E4 22             1496            RET
+                    1497    ;
+04E5                1498    GET_BUF:
+                    1499    ;       Read character from active program buffer sp
+04E5 204104         1500            JB      ROMMOD,GETROM
+04E8 8AA0           1501    DD003:  MOV     P2,PNTR_H               ;Select vari
+04EA E2             1502            MOVX    A,@PNTR_L               ;Read from e
+04EB 22             1503            RET
+                    1504    ;
+04EC E8             1505    GETROM: MOV     A,PNTR_L
+04ED C582           1506            XCH     A,DPL
+04EF CA             1507            XCH     A,PNTR_H
+04F0 C583           1508            XCH     A,DPH
+04F2 F8             1509            MOV     PNTR_L,A
+04F3 E4             1510            CLR     A
+04F4 93             1511            MOVC    A,@A+DPTR
+04F5 C8             1512            XCH     A,PNTR_L                ;Save char. 
+04F6 C583           1513            XCH     A,DPH
+04F8 CA             1514            XCH     A,PNTR_H
+04F9 C582           1515            XCH     A,DPL
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 25
+
+04FB C8             1516            XCH     A,PNTR_L                ;Store DPL a
+04FC 22             1517            RET
+                    1518    ;
+                    1519    ;=======
+                    1520    ;
+04FD                1521    READ_CHAR:
+                    1522    ;       READ_CHAR first tests the state of CHAR_FLG.
+                    1523    ;       If it is still cleared, the character most r
+                    1524    ;       buffer or program buffer has been processed,
+                    1525    ;       character, bump the buffer pointer, and retu
+                    1526    ;       in both Acc. and CHAR and the CHAR_FLG clear
+                    1527    ;       If CHAR_FLG has been set by the parsing rout
+                    1528    ;       then CHAR still holds a previously read char
+                    1529    ;       not yet been processed.  Read this character
+                    1530    ;       with CHAR_FLG again cleared.
+                    1531    ;
+04FD 104909         1532            JBC     CHAR_FLG,REREAD
+0500 91E0           1533            CALL    GET_C
+0502 FC             1534            MOV     CHAR,A
+0503 08             1535            INC     PNTR_L
+0504 B80001         1536            CJNE    PNTR_L,#00,RDCHDN
+0507 0A             1537            INC     PNTR_H
+0508 22             1538    RDCHDN: RET
+                    1539    ;
+0509 EC             1540    REREAD: MOV     A,CHAR
+050A 22             1541            RET
+                    1542    ;
+                    1543    ;=======
+                    1544    ;
+050B                1545    PUT_BUF:
+                    1546    ;       Put the contents of the acc. into program bu
+                    1547    ;       currently active at the address held in <DES
+                    1548    ;
+050B 204104         1549            JB      ROMMOD,PUTROM
+050E 8BA0           1550    DD004:  MOV     P2,DEST_H
+0510 F3             1551            MOVX    @DEST_L,A
+0511 22             1552            RET
+                    1553    ;
+0512 211B           1554    PUTROM: JMP     EXP_ER
+                    1555    ;
+                    1556    ;=======
+                    1557    ;
+0514                1558    WRITE_CHAR:
+                    1559    ;       Converse of READ_CHAR.
+                    1560    ;       Write contents of acc. into appropriate memo
+                    1561    ;       increment DEST, and return.
+                    1562    ;
+0514 B10B           1563            CALL    PUT_BUF
+0516 09             1564            INC     DEST_L
+0517 B90001         1565            CJNE    DEST_L,#00H,WRCH_1
+051A 0B             1566            INC     DEST_H
+051B 22             1567    WRCH_1: RET
+                    1568    ;
+                    1569    ;=======
+                    1570    ;
+051C                1571    D_BLNK:
+                    1572    ;       Remove leading blanks from BASIC source line
+                    1573    ;       load first non-blank character into CHAR,
+                    1574    ;       and leave pointer loaded with its address.
+                    1575    ;       (This routine is jumped to by parsing routin
+                    1576    ;       so set C before returning to original routin
+                    1577    ;
+051C 91FD           1578            CALL    READ_CHAR
+051E 6420           1579            XRL     A,#' '          ;Verify that it is n
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 26
+
+0520 60FA           1580            JZ      D_BLNK          ;Loop until non-blan
+0522 D249           1581            SETB    CHAR_FLG
+0524 D3             1582            SETB    C
+0525 22             1583            RET                     ;Return to scanning 
+                    1584    ;
+                    1585    ;=======
+                    1586    ;
+                    1587    ;SKPLIN
+                    1588    ;       Skip Cursor over entire BASIC source line, l
+                    1589    ;       cursor pointing to character after terminati
+                    1590    ;SKPTXT
+                    1591    ;       Skip remainder of line in progress, assuming
+                    1592    ;       has already been passed over.
+                    1593    ;       (Note that either byte of binary line number
+                    1594    ;       mis-interpreted as a CR.)
+                    1595    ;
+                    1596    ;
+0526 91FD           1597    SKPLIN: CALL    READ_CHAR
+0528 91FD           1598            CALL    READ_CHAR
+052A 91FD           1599    SKPTXT: CALL    READ_CHAR
+052C B40DFB         1600            CJNE    A,#CR,SKPTXT    ;Verify that it is n
+052F 22             1601            RET                     ;Return to scanning 
+                    1602    ;
+                    1603    ;=======
+                    1604    ;$EJECT
+                    1605    ;
+                    1606    ;       Token recognition and processing routines.
+                    1607    ;
+                    1608    ;
+0530                1609    TST:
+                    1610    ;       If "TEMPLATE" matches the BASIC character st
+                    1611    ;       READ_CHAR then move pointer over string and 
+                    1612    ;       and continue with the following IL instructi
+                    1613    ;       Otherwise leave pointer unchanged and branch
+                    1614    ;
+0530 D083           1615            POP     DPH             ;Get in-line paramet
+0532 D082           1616            POP     DPL
+0534 91FD           1617            CALL    READ_CHAR
+0536 91D2           1618            CALL    SAVE_PNTR
+0538 E4             1619    TST_1:  CLR     A
+0539 93             1620            MOVC    A,@A+DPTR       ;Read next character
+053A A2E7           1621            MOV     C,ACC.7         ;Save terminator bit
+053C 547F           1622            ANL     A,#7FH          ;Mask off terminator
+053E 6C             1623            XRL     A,CHAR          ;Compare with templa
+053F 7012           1624            JNZ     T_BAD           ;Abort if first char
+0541 A3             1625            INC     DPTR            ;Pass over template 
+0542 400B           1626            JC      T_GOOD          ;Done if template ch
+0544 91FD           1627            CALL    READ_CHAR       ;Fetch next characte
+0546 BC2EEF         1628            CJNE    CHAR,#'.',TST_1 ;Done if input strin
+0549 E4             1629    TST_2:  CLR     A               ;Fetch template char
+054A 93             1630            MOVC    A,@A+DPTR
+054B A3             1631            INC     DPTR
+054C 30E7FA         1632            JNB     ACC.7,TST_2     ;Loop until last cha
+054F B11C           1633    T_GOOD: CALL    D_BLNK
+0551 E4             1634            CLR     A
+0552 73             1635            JMP     @A+DPTR         ;Return to next IL i
+                    1636    ;
+                    1637    ;       Strings do not match.  Leave cursor at start
+                    1638    ;
+0553 E4             1639    T_BAD:  CLR     A
+0554 93             1640            MOVC    A,@A+DPTR       ;Search for final te
+0555 A3             1641            INC     DPTR
+0556 30E7FA         1642            JNB     ACC.7,T_BAD     ;Loop until terminat
+0559 91D9           1643            CALL    LOAD_PNTR
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 27
+
+055B D249           1644            SETB    CHAR_FLG
+055D C3             1645            CLR     C               ;Mark string not fou
+055E E4             1646            CLR     A
+055F 73             1647            JMP     @A+DPTR         ;Return to mismatch 
+                    1648    ;
+                    1649    ;===============
+                    1650    ;
+                    1651    ;TSTV   (LBL)
+                    1652    ;
+                    1653    ;
+0560                1654    TSTV:
+                    1655    ;       Test if first non-blank string is a legal va
+                    1656    ;       If so, move cursor over string and any trail
+                    1657    ;       compute variable index value,
+                    1658    ;       push onto arithmetic expression stack,
+                    1659    ;       and continue with following IL instruction.
+                    1660    ;       Otherwise branch to IL instruction at LBL wi
+                    1661    ;
+0560 91FD           1662            CALL    READ_CHAR
+0562 24BF           1663            ADD     A,#-'A'         ;Subtract offset for
+0564 FE             1664            MOV     TOS_L,A         ;Save index in case 
+0565 24E6           1665            ADD     A,#-26
+0567 5004           1666            JNC     ALPHAB          ;First character is 
+0569 D249           1667            SETB    CHAR_FLG
+056B C3             1668            CLR     C
+056C 22             1669            RET
+                    1670    ;
+056D 91D2           1671    ALPHAB: CALL    SAVE_PNTR       ;In case variable na
+056F 91FD           1672            CALL    READ_CHAR       ;Verify that next ch
+0571 24BF           1673            ADD     A,#-'A'         ;Alphabetic characte
+0573 24E6           1674            ADD     A,#-26          ;Non-alphabetics cau
+0575 5003           1675            JNC     NOTVAR          ;Alphabetic characte
+0577 BC2E40         1676            CJNE    CHAR,#'.',TSTV_1        ;Period indi
+057A 91D9           1677    NOTVAR: CALL    LOAD_PNTR
+057C D249           1678            SETB    CHAR_FLG
+                    1679    ;*        %TST    (TSTRBI,DBYTE)  ;Test if direct by
+057E B130           1680            call   tst
+0580 44425954       1681            db      'DBYT',('E' OR 80H)
+0584 C5         
+0585 5005           1682            jnc     tstrbi
+                    1683 +1         LIT_    1
+0587 3179           1684 +1         CALL    LIT
+0589 01             1685 +1         DB      1
+058A 8027           1687            SJMP    INDEX
+                    1688    ;
+                    1689    ;*TSTRBI: %TST    (TSTXBY,RBIT)
+058C B130           1690    tstrbi: call   tst
+058E 524249D4       1691            db      'RBI',('T' OR 80H)
+0592 5005           1692            jnc     tstxby
+                    1693 +1         LIT_    2
+0594 3179           1694 +1         CALL    LIT
+0596 02             1695 +1         DB      2
+0597 801A           1697            SJMP    INDEX
+                    1698    ;
+                    1699    ;*TSTXBY: %TST    (TSTCBY,XBYTE)  ;Test if expansion
+0599 B130           1700    tstxby: call   tst
+059B 58425954       1701            db      'XBYT',('E' OR 80H)
+059F C5         
+05A0 5005           1702            jnc     tstcby
+                    1703 +1         LIT_    3
+05A2 3179           1704 +1         CALL    LIT
+05A4 03             1705 +1         DB      3
+05A5 800C           1707            SJMP    INDEX
+                    1708    ;
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 28
+
+                    1709    ;*TSTCBY: %TST    (NOTSYM,CBYTE)  ;Test if program m
+05A7 B130           1710    tstcby: call   tst
+05A9 43425954       1711            db      'CBYT',('E' OR 80H)
+05AD C5         
+05AE 5008           1712            jnc     notsym
+                    1713 +1         LIT_    4
+05B0 3179           1714 +1         CALL    LIT
+05B2 04             1715 +1         DB      4
+05B3 120BA6         1717    INDEX:  CALL    VAR
+05B6 D3             1718            SETB    C
+05B7 22             1719            RET
+                    1720    ;
+05B8 C3             1721    NOTSYM: CLR     C               ;Indicate that condi
+05B9 22             1722            RET
+                    1723    ;
+                    1724    ;       BASIC Variable name is legitimate (A-Z).
+                    1725    ;
+                    1726 +1 TSTV_1: LIT_    0
+05BA 3179           1727 +1         CALL    LIT
+05BC 00             1728 +1         DB      0
+05BD 7F00           1730            MOV     TOS_H,#0
+05BF 3152           1731            CALL    PUSH_TOS
+05C1 D249           1732            SETB    CHAR_FLG
+05C3 A11C           1733            JMP     D_BLNK          ;Remove leading blan
+                    1734    ;
+                    1735    ;===============
+                    1736    ;
+                    1737    ;TSTN   (LBL)
+                    1738    ;       Test if indicated string is an unsigned numb
+                    1739    ;       If so, move cursor over string and trailing 
+                    1740    ;       compute number's binary value,
+                    1741    ;       push onto arithmetic expression stack, and c
+                    1742    ;       following IL instruction.
+                    1743    ;       Otherwise restore cursor and branch to IL in
+                    1744    ;
+                    1745    ;
+05C5 91FD           1746    TSTN:   CALL    READ_CHAR
+05C7 51FF           1747            CALL    CREATE          ;Create entry on AES
+05C9 4003           1748            JC      TSTN_1          ;Abort if CHAR is no
+05CB D249           1749            SETB    CHAR_FLG
+05CD 22             1750            RET
+                    1751    ;
+05CE 91FD           1752    TSTN_1: CALL    READ_CHAR       ;Move over matched c
+05D0 710C           1753            CALL    APPEND          ;Append new digit to
+05D2 40FA           1754            JC      TSTN_1          ;Continue processing
+05D4 3152           1755            CALL    PUSH_TOS
+05D6 D249           1756            SETB    CHAR_FLG
+05D8 A11C           1757            JMP     D_BLNK          ;Remove leading blan
+                    1758    ;
+                    1759    ;===============
+                    1760    ;
+                    1761    ;TSTL   (LBL)
+                    1762    ;       Test if first non-blank string is a BASIC so
+                    1763    ;       If so, move cursor over string and following
+                    1764    ;       compute number's binary value,
+                    1765    ;       push onto arithmetic expression stack, 
+                    1766    ;       and continue with next IL instruction.
+                    1767    ;       If invalid source line number report syntax 
+                    1768    ;       If line number not present restore cursor
+                    1769    ;       and branch to IL instruction at LBL.
+                    1770    ;
+                    1771    ;
+                    1772    ;===============
+                    1773    ;
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 29
+
+                    1774    ;TSTS   (LBL)
+                    1775    ;       Test if first character is a quote.
+                    1776    ;       If so, print characters from the BASIC sourc
+                    1777    ;       until a (closing) quote is encountered,
+                    1778    ;       pass over any trailing blanks,
+                    1779    ;       leave source cursor pointing to first non-bl
+                    1780    ;       and branch to IL instruction at location (LB
+                    1781    ;       (Report syntax error if <CR> encountered bef
+                    1782    ;       If first character is not a quote, return to
+                    1783    ;       sequential IL instruction with cursor unchan
+                    1784    ;
+                    1785    ;
+05DA 91FD           1786    TSTS:   CALL    READ_CHAR
+05DC F508           1787            MOV     TMP0,A
+05DE 6422           1788            XRL     A,#'"'
+05E0 6008           1789            JZ      TSTS_1
+05E2 6405           1790            XRL     A,#'''' XOR '"'
+05E4 6004           1791            JZ      TSTS_1
+05E6 C3             1792            CLR     C
+05E7 D249           1793            SETB    CHAR_FLG
+05E9 22             1794            RET
+                    1795    ;
+05EA 91FD           1796    TSTS_1: CALL    READ_CHAR       ;Read next string ch
+05EC B50802         1797            CJNE    A,TMP0,TSTS_2
+05EF A11C           1798            JMP     D_BLNK
+                    1799    ;
+05F1 11B5           1800    TSTS_2: CALL    C_OUT           ;Call output routine
+05F3 B40DF4         1801            CJNE    A,#CR,TSTS_1    ;<CR> before closing
+05F6 212F           1802            JMP     SYN_ER          ;Transmit error mess
+                    1803    ;
+                    1804    ;===============
+                    1805    ;
+                    1806    ;DONE
+                    1807    ;       Delete leading blanks from the BASIC source 
+                    1808    ;       Return with the cursor positioned over the f
+                    1809    ;       character, which must be a colon or <CR> in 
+                    1810    ;       If any other characters are encountered repo
+                    1811    ;
+                    1812    ;
+                    1813    ;
+05F8 91FD           1814    DONE:   CALL    READ_CHAR
+05FA BC3A03         1815            CJNE    CHAR,#':',DONE_1        ;Colon indic
+05FD 22             1816            RET                     ;Return to IL.
+                    1817    ;
+05FE 91FD           1818    LNDONE: CALL    READ_CHAR
+0600 BC0D01         1819    DONE_1: CJNE    CHAR,#CR,DONE_2 ;Any non-colon, non-
+0603 22             1820            RET
+                    1821    ;
+0604 D249           1822    DONE_2: SETB    CHAR_FLG
+0606 212F           1823            JMP     SYN_ER          ;Process syntax erro
+                    1824    ;
+                    1825    ;=======
+                    1826    ;
+                    1827    ;IFDONE (LBL)
+                    1828    ;       If the first non-blank character is a colon 
+                    1829    ;       then branch to the IL instruction specified 
+                    1830    ;       If any other characters are encountered
+                    1831    ;       then continue with next IL instruction.
+                    1832    ;
+                    1833    ;
+0608 91FD           1834    IFDONE: CALL    READ_CHAR
+060A BC3A01         1835            CJNE    CHAR,#':',IFDN_1        ;Colon indic
+060D 22             1836            RET                     ;Return to IL.
+                    1837    ;
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 30
+
+060E BC0D01         1838    IFDN_1: CJNE    CHAR,#CR,IFDN_2 ;Any non-colon, non-
+0611 22             1839            RET
+                    1840    ;
+0612 D249           1841    IFDN_2: SETB    CHAR_FLG
+0614 D3             1842            SETB    C
+0615 22             1843            RET
+                    1844    ;
+                    1845    ;=======
+                    1846    
+                    1847    ;$EJECT
+0616                1848    READ_LABEL:
+                    1849    ;       Read next two characters from program buffer
+                    1850    ;       Return with carry set if bit 15 of LABL is s
+                    1851    ;
+0616 91FD           1852            CALL    READ_CHAR
+0618 F555           1853            MOV     LABL_H,A
+061A 91FD           1854            CALL    READ_CHAR
+061C F554           1855            MOV     LABL_L,A
+061E E555           1856            MOV     A,LABL_H
+0620 A2E7           1857            MOV     C,ACC.7
+0622 22             1858            RET
+                    1859    ;
+                    1860    ;=======
+                    1861    ;
+                    1862    ;
+0623                1863    L_INIT:
+                    1864    ;       Initialize for execution of new BASIC source
+                    1865    ;       If none present, or if not in sequential exe
+                    1866    ;       then return to line collection operation.
+                    1867    ;
+0623 304302         1868            JNB     RUNMOD,LINI_1   ;Determine operating
+0626 80EE           1869            JMP     READ_LABEL
+                    1870    ;
+0628 D3             1871    LINI_1: SETB    C
+0629 22             1872            RET
+                    1873    ;
+                    1874    ;=======
+                    1875    ;
+                    1876    ;
+                    1877    ;
+062A                1878    NL_NXT:
+                    1879    ;       Output a <CR><LF> and continue with NXT rout
+                    1880    ;
+062A 11B3           1881            CALL    NLINE
+                    1882    ;
+062C                1883    NXT:
+                    1884    ;       A colon or carriage return has been previous
+                    1885    ;       If CHAR holds a colon,
+                    1886    ;       continue interpretation of source line in cu
+                    1887    ;       from IL program instruction "TOKEN".
+                    1888    ;       Otherwise CHAR is a <CR>, and line has been 
+                    1889    ;       Resume execution from IL instruction "STMT".
+                    1890    ;
+062C BC3A05         1891            CJNE    CHAR,#':',NXT_1 ;Skip ahead unless c
+062F B11C           1892            CALL    D_BLNK
+0631 0208A8         1893            JMP     TOKEN           ;Continue with inter
+                    1894    ;
+0634 0208A3         1895    NXT_1:  JMP     STMT
+                    1896    ;
+                    1897    ;=======
+                    1898    ;
+                    1899    ;$EJECT
+                    1900    ;
+                    1901    ;
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 31
+
+0637                1902    GETLN:
+                    1903    ;       Input a line from console input device and p
+                    1904    ;       in internal RAM.
+                    1905    ;
+0637 E52A           1906            MOV     A,AESP
+0639 2404           1907            ADD     A,#4
+063B F508           1908            MOV     TMP0,A
+063D A808           1909    GETL_0: MOV     R0,TMP0         ;Point to beginning 
+063F 3106           1910            CALL    STROUT
+0641 BE             1911            DB      ('>' OR 80H)
+0642 1197           1912    GETL_1: CALL    C_IN            ;Get next character 
+0644 B41212         1913            CJNE    A,#12H,GETL_5   ;Re-type line on <CN
+0647 3106           1914            CALL    STROUT
+0649 8D             1915            DB      (CR OR 80H)     ;Newline.
+064A 8851           1916            MOV     CURS_L,R0       ;Save old value of c
+064C A808           1917            MOV     R0,TMP0         ;Start at beginning 
+064E E8             1918    GETL_6: MOV     A,R0            ;Check if re-write d
+064F 6551           1919            XRL     A,CURS_L
+0651 60EF           1920            JZ      GETL_1          ;Continue with line 
+0653 E6             1921            MOV     A,@R0           ;Load character to r
+0654 11B5           1922            CALL    C_OUT
+0656 08             1923            INC     R0
+0657 80F5           1924            SJMP    GETL_6          ;Continue until done
+                    1925    ;
+0659 B41806         1926    GETL_5: CJNE    A,#18H,GETL_7   ;Cancel whole line o
+065C 3106           1927            CALL    STROUT
+065E 238D           1928            DB      '#',(CR OR 80H) ;Advance to next lin
+0660 80DB           1929            SJMP    GETL_0
+                    1930    ;
+0662 B47F11         1931    GETL_7: CJNE    A,#7FH,GETL_3
+0665 E8             1932            MOV     A,R0
+0666 B50805         1933            CJNE    A,TMP0,GETL_4   ;Delete previous cha
+0669 3106           1934            CALL    STROUT
+066B 87             1935            DB      (BEL OR 80H)    ;Echo <BEL>.
+066C 80D4           1936            SJMP    GETL_1          ;Ignore rubouts at b
+                    1937    ;
+066E 3106           1938    GETL_4: CALL    STROUT
+0670 082088         1939            DB      08H,' ',88H     ;BKSP,SPC,BKSP
+0673 18             1940            DEC     R0              ;Wipeout last char.
+0674 80CC           1941            SJMP    GETL_1
+                    1942    ;
+0676 B84E05         1943    GETL_3: CJNE    R0,#AES+AESLEN-1,GETL_2 ;Test if buf
+0679 3106           1944            CALL    STROUT          ;Echo <BEL>.
+067B 87             1945            DB      (BEL OR 80H)
+067C 80C4           1946            SJMP    GETL_1          ;If so, override cha
+                    1947    ;
+067E F6             1948    GETL_2: MOV     @R0,A           ;Store into line buf
+067F 11B5           1949            CALL    C_OUT           ;Echo character.
+0681 08             1950            INC     R0              ;Bump pointer.
+0682 B40DBD         1951            CJNE    A,#CR,GETL_1    ;Repeat for next cha
+0685 A808           1952            MOV     PNTR_L,TMP0     ;Point cursor to beg
+0687 C249           1953            CLR     CHAR_FLG
+0689 22             1954            RET
+                    1955    ;
+                    1956    ;===============
+                    1957    ;
+                    1958    ;
+068A                1959    PRN:
+                    1960    ;       Pop top of arithmetic expression stack (AES)
+                    1961    ;       convert to decimal number,
+                    1962    ;       and print to console output device, suppress
+                    1963    ;
+068A C24A           1964            CLR     SGN_FLG
+068C 71A6           1965            CALL    IABS
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 32
+
+068E 313A           1966            CALL    POP_TOS
+0690 D248           1967    PRNTOS: SETB    ZERSUP          ;Set zero suppressio
+0692 E4             1968            CLR     A
+0693 F508           1969            MOV     TMP0,A
+0695 7D10           1970            MOV     LP_CNT,#16      ;Conversion precisio
+0697 20441D         1971            JB      HEXMOD,PRNHEX
+069A 304A03         1972            JNB     SGN_FLG,PRN_1   ;Skip ahead if posit
+069D 3106           1973            CALL    STROUT          ;Output minus sign i
+069F AD             1974            DB      ('-' OR 80H)
+06A0 CE             1975    PRN_1:  XCH     A,TOS_L
+06A1 33             1976            RLC     A
+06A2 CE             1977            XCH     A,TOS_L
+06A3 CF             1978            XCH     A,TOS_H
+06A4 33             1979            RLC     A
+06A5 CF             1980            XCH     A,TOS_H
+06A6 C508           1981            XCH     A,TMP0
+06A8 35E0           1982            ADDC    A,ACC
+06AA D4             1983            DA      A
+06AB C508           1984            XCH     A,TMP0
+06AD 35E0           1985            ADDC    A,ACC
+06AF D4             1986            DA      A
+06B0 DDEE           1987            DJNZ    LP_CNT,PRN_1
+06B2 FF             1988            MOV     TOS_H,A
+06B3 EE             1989            MOV     A,TOS_L
+06B4 33             1990            RLC     A
+06B5 AE08           1991            MOV     TOS_L,TMP0
+06B7 11E7           1992    PRNHEX: CALL    NIBOUT
+06B9 EF             1993            MOV     A,TOS_H
+06BA C4             1994            SWAP    A
+06BB 11E7           1995            CALL    NIBOUT          ;Print second digit.
+06BD EF             1996            MOV     A,TOS_H
+06BE 11E7           1997            CALL    NIBOUT          ;Print third digit.
+06C0 304402         1998            JNB     HEXMOD,PRNH_1
+06C3 C248           1999            CLR     ZERSUP          ;Print out last two 
+06C5 EE             2000    PRNH_1: MOV     A,TOS_L         ;Read into Acc.
+06C6 C4             2001            SWAP    A               ;Interchange nibbles
+06C7 11E7           2002            CALL    NIBOUT          ;Print fourth digit.
+06C9 C248           2003            CLR     ZERSUP
+06CB EE             2004            MOV     A,TOS_L         ;Reload byte.
+06CC 11E7           2005            CALL    NIBOUT          ;Print last digit.
+06CE 304403         2006            JNB     HEXMOD,PRNRET
+06D1 3106           2007            CALL    STROUT          ;Print trailing "H".
+06D3 C8             2008            DB      ('H' OR 80H)
+06D4 22             2009    PRNRET: RET
+                    2010    ;
+                    2011    ;===============
+                    2012    ;
+06D5                2013    LSTLIN:
+                    2014    ;       Check Label of Program line pointed to by Cu
+                    2015    ;       If legal, print line number, source line, an
+                    2016    ;       adjust Cursor to start of next line, 
+                    2017    ;       and return with carry set.
+                    2018    ;       Else return with carry cleared.
+                    2019    ;
+06D5 D116           2020            CALL    READ_LABEL
+06D7 4012           2021            JC      LSTL_1
+06D9 AF55           2022            MOV     TOS_H,LABL_H
+06DB AE54           2023            MOV     TOS_L,LABL_L
+06DD C24A           2024            CLR     SGN_FLG
+06DF D190           2025            CALL    PRNTOS
+06E1 3106           2026            CALL    STROUT          ;Insert space before
+06E3 A0             2027            DB      (' ' OR 80H)
+06E4 91FD           2028    LSTL_2: CALL    READ_CHAR
+06E6 11B5           2029            CALL    C_OUT
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 33
+
+06E8 B40DF9         2030            CJNE    A,#CR,LSTL_2
+06EB 22             2031    LSTL_1: RET
+                    2032    ;
+                    2033    ;===============
+                    2034    ;
+                    2035    ;LST
+                    2036    ;       List the contents of the program memory area
+                    2037    ;
+                    2038    ;
+06EC D243           2039    LST:    SETB    RUNMOD
+06EE 91BB           2040            CALL    REWIND          ;Point to first char
+06F0 11D2           2041    LST_1:  CALL    CNTRL
+06F2 4004           2042            JC      LSTRET
+06F4 D1D5           2043            CALL    LSTLIN          ;Print out current l
+06F6 50F8           2044            JNC     LST_1           ;Repeat if successfu
+06F8 C243           2045    LSTRET: CLR     RUNMOD
+06FA 22             2046            RET
+                    2047    ;
+                    2048    ;===============
+                    2049    ;
+                    2050    ;
+06FB                2051    INNUM:
+                    2052    ;       Read a numeric character string from the con
+                    2053    ;       Convert to binary value and push onto arithm
+                    2054    ;       Report error if illegal characters read.
+                    2055    ;
+06FB C24A           2056            CLR     SGN_FLG         ;Assume number will 
+06FD 3106           2057            CALL    STROUT
+06FF 3AA0           2058            DB      ':',(' ' OR 80H);Print input prompt.
+0701 1197           2059    INUM_0: CALL    C_IN
+0703 11B5           2060            CALL    C_OUT           ;Echo input
+0705 B42002         2061            CJNE    A,#' ',INUM_3
+0708 80F7           2062            SJMP    INUM_0
+                    2063    ;
+070A B42B02         2064    INUM_3: CJNE    A,#'+',INUM_4
+070D 80F2           2065            SJMP    INUM_0
+                    2066    ;
+070F B42D04         2067    INUM_4: CJNE    A,#'-',INUM_5
+0712 B24A           2068            CPL     SGN_FLG
+0714 80EB           2069            SJMP    INUM_0
+                    2070    ;
+0716 51FF           2071    INUM_5: CALL    CREATE          ;Create value on sta
+0718 5007           2072            JNC     INUM_2          ;Abort if first char
+071A 1197           2073    INUM_1: CALL    C_IN            ;Get additional char
+071C 11B5           2074            CALL    C_OUT           ;Echo input.
+071E B47F06         2075            CJNE    A,#7FH,INUM_6   ;Start over if delet
+0721 3106           2076    INUM_2: CALL    STROUT
+0723 238D           2077            DB      '#',(CR OR 80H)
+0725 80D4           2078            SJMP    INNUM
+                    2079    ;
+0727 710C           2080    INUM_6: CALL    APPEND          ;Incorporate into st
+0729 40EF           2081            JC      INUM_1          ;Loop while legal ch
+072B 3152           2082            CALL    PUSH_TOS
+072D 61B0           2083            JMP     NEG_IF_NEG
+                    2084    ;
+                    2085    ;===============
+                    2086    ;$EJECT
+072F                2087    RAM_INIT:
+072F E4             2088            CLR     A               ;Many bytes to be cl
+0730 F528           2089            MOV     MODE,A          ;Interactive mode, d
+0732 F529           2090            MOV     FLAGS,A         ;Interroutine flags.
+0734 75A020         2091    DD010:  MOV     P2,#HIGH(EXTRAM);Select first Extern
+0737 F8             2092            MOV     R0,A
+0738 745A           2093            MOV     A,#5AH          ;Random bit pattern.
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 34
+
+073A F2             2094            MOVX    @R0,A
+073B E2             2095            MOVX    A,@R0
+073C 645A           2096            XRL     A,#5AH
+073E 600A           2097            JZ      EXTINI
+0740 E4             2098            CLR     A
+0741 7810           2099            MOV     R0,#US_VAR      ;Clear variable arra
+0743 F6             2100    INIT_1: MOV     @R0,A
+0744 08             2101            INC     R0
+0745 B828FB         2102            CJNE    R0,#US_VAR+2*NO_VAR,INIT_1      ;Loo
+0748 8009           2103            SJMP    INIT_3
+                    2104    ;
+074A D240           2105    EXTINI: SETB    EXTVAR
+074C E4             2106            CLR     A
+074D F8             2107            MOV     R0,A            ;Clear variable arra
+074E F2             2108    INIT_2: MOVX    @R0,A
+074F 08             2109            INC     R0
+0750 B834FB         2110            CJNE    R0,#2*26,INIT_2 ;Loop until all vars
+0753 22             2111    INIT_3: RET
+                    2112    ;
+                    2113    ;========
+                    2114    ;
+                    2115    ;INIT
+                    2116    ;       Perform global initialization:
+                    2117    ;       Clear program memory, empty all I/O buffers,
+                    2118    ;       pointers, etc.
+                    2119    ;
+                    2120    ;
+0754 F12F           2121    INIT:   CALL    RAM_INIT
+0756 7834           2122            MOV     R0,#LOW(EXTRAM)
+0758 74FF           2123            MOV     A,#0FFH
+075A F2             2124            MOVX    @R0,A
+075B 22             2125            RET
+                    2126    ;
+                    2127    ;===============
+                    2128    ;
+                    2129    ;$EJECT
+                    2130    ;
+                    2131    ;       BASIC PROGRAM LINE SEQUENCE CONTROL MACROS:
+                    2132    ;       ===== ======= ==== ======== ======= ======
+                    2133    ;
+                    2134    ;XINIT
+                    2135    ;       Perform initialization needed before startin
+                    2136    ;       Empty stacks, set BASIC line number to 1, et
+                    2137    ;
+                    2138    ;
+075C 752A2A         2139    XINIT:  MOV     AESP,#AES-1     ;Initialize AE Stack
+075F 91BB           2140            CALL    REWIND
+0761 D243           2141            SETB    RUNMOD
+0763 22             2142            RET                     ;Begin execution.
+                    2143    ;
+                    2144    ;===============
+                    2145    ;
+0764                2146    FNDLBL:
+                    2147    ;       Search program buffer for line with label pa
+                    2148    ;       If found, return with CURSOR pointing to sta
+                    2149    ;       and carry cleared.
+                    2150    ;       If not found return with carry set and point
+                    2151    ;       line with a greater label value (possible EO
+                    2152    ;
+0764 D243           2153            SETB    RUNMOD          ;Kludge to make GET_
+0766 91BB           2154            CALL    REWIND
+0768 313A           2155            CALL    POP_TOS
+076A 91D2           2156    FND_1:  CALL    SAVE_PNTR       ;Store position of b
+076C D116           2157            CALL    READ_LABEL
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 35
+
+076E 4012           2158            JC      FNDDON
+0770 EE             2159            MOV     A,TOS_L
+0771 9554           2160            SUBB    A,LABL_L
+0773 F554           2161            MOV     LABL_L,A        ;Save non-zero bits.
+0775 EF             2162            MOV     A,TOS_H
+0776 9555           2163            SUBB    A,LABL_H
+0778 4554           2164            ORL     A,LABL_L        ;Test for non-zero b
+077A 6006           2165            JZ      FNDDON
+077C 4004           2166            JC      FNDDON          ;Carry=1 if a greate
+077E B12A           2167            CALL    SKPTXT          ;Skip over remaining
+0780 80E8           2168            SJMP    FND_1
+                    2169    ;
+0782 81D9           2170    FNDDON: JMP     LOAD_PNTR
+                    2171    ;
+                    2172    ;=======
+                    2173    ;
+0784                2174    KILL_L:
+                    2175    ;       Kill (delete) line from code buffer indicate
+                    2176    ;       When called, CURSOR and POINTER hold the add
+                    2177    ;       line to be deleted.
+                    2178    ;
+0784 A951           2179            MOV     DEST_L,CURS_L
+0786 AB52           2180            MOV     DEST_H,CURS_H
+0788 B126           2181            CALL    SKPLIN          ;Pass pointer over f
+                    2182    ;
+                    2183    ;       Pointer now indicates first label byte of fo
+                    2184    ;       Cursor and DEST still indicate first label b
+                    2185    ;
+078A 91FD           2186    KILL_2: CALL    READ_CHAR       ;Copy down first lab
+078C B114           2187            CALL    WRITE_CHAR      ;Transfer first byte
+078E 20E70D         2188            JB      ACC.7,KILL_9    ;Quit when End of Co
+0791 91FD           2189            CALL    READ_CHAR       ;Copy down second la
+0793 B114           2190            CALL    WRITE_CHAR      ;Store second byte o
+0795 91FD           2191    KILL_3: CALL    READ_CHAR       ;Transfer text chara
+0797 B114           2192            CALL    WRITE_CHAR
+0799 B40DF9         2193            CJNE    A,#CR,KILL_3    ;Loop until full lin
+079C 80EC           2194            SJMP    KILL_2          ;Continue until all 
+                    2195    ;
+079E 22             2196    KILL_9: RET                     ;Full line now delet
+                    2197    ;
+                    2198    ;=======
+                    2199    ;
+079F                2200    OPEN_L:
+                    2201    ;       Open space for new line in code buffer start
+                    2202    ;
+079F 91D9           2203            CALL    LOAD_PNTR       ;Load address of poi
+07A1 C249           2204            CLR     CHAR_FLG
+07A3 91FD           2205    OPEN_3: CALL    READ_CHAR       ;Test first label by
+07A5 20E709         2206            JB      ACC.7,OPEN_4
+07A8 91FD           2207            CALL    READ_CHAR       ;Pass over next LABE
+07AA 91FD           2208    OPEN_5: CALL    READ_CHAR
+07AC B40DFB         2209            CJNE    A,#CR,OPEN_5
+07AF 80F2           2210            SJMP    OPEN_3
+                    2211    ;
+                    2212    ;       Pointer now indicates end-of-buffer sentinel
+                    2213    ;
+07B1 E50F           2214    OPEN_4: MOV     A,STRLEN        ;Number of bytes nee
+07B3 2403           2215            ADD     A,#3            ;Space needed for fo
+07B5 28             2216            ADD     A,R0            ;Low-order byte of o
+07B6 F9             2217            MOV     DEST_L,A
+07B7 E4             2218            CLR     A
+07B8 3A             2219            ADDC    A,PNTR_H
+07B9 FB             2220            MOV     DEST_H,A
+07BA B43002         2221            CJNE    A,#HIGH(RAMLIM),OPEN_1
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 36
+
+07BD 2124           2222            JMP     AES_ER
+                    2223    ;
+                    2224    ;       Transfer characters from source back to dest
+                    2225    ;       until pointer at original CURSOR value.
+                    2226    ;
+07BF 91E5           2227    OPEN_1: CALL    GET_BUF         ;Move back next char
+07C1 B10B           2228            CALL    PUT_BUF
+07C3 E8             2229            MOV     A,PNTR_L
+07C4 B55105         2230            CJNE    A,CURS_L,OPEN_2
+07C7 EA             2231            MOV     A,PNTR_H
+07C8 B55201         2232            CJNE    A,CURS_H,OPEN_2
+                    2233    ;
+                    2234    ;       All bytes have been moved back.
+                    2235    ;
+07CB 22             2236            RET
+                    2237    ;
+07CC                2238    OPEN_2:
+                    2239    ;       Decrement src. and dest. pointers and repeat
+                    2240    ;
+07CC 18             2241            DEC     PNTR_L
+07CD B8FF01         2242            CJNE    PNTR_L,#0FFH,OPEN_6
+07D0 1A             2243            DEC     PNTR_H
+07D1 19             2244    OPEN_6: DEC     DEST_L
+07D2 B9FFEA         2245            CJNE    DEST_L,#0FFH,OPEN_1
+07D5 1B             2246            DEC     DEST_H
+07D6 80E7           2247            SJMP    OPEN_1          ;Repeat for next cha
+                    2248    ;
+                    2249    ;=======
+                    2250    ;
+07D8                2251    INSR_L:
+                    2252    ;       Insert program line label (still held in <TO
+                    2253    ;       call to FNDLBL)
+                    2254    ;       and character string in line buffer (pointed
+                    2255    ;       into program buffer gap created by OPEN_L ro
+                    2256    ;       (still pointed at by CURSOR).
+                    2257    ;
+07D8 A951           2258            MOV     DEST_L,CURS_L
+07DA AB52           2259            MOV     DEST_H,CURS_H
+07DC EF             2260            MOV     A,TOS_H
+07DD B114           2261            CALL    WRITE_CHAR
+07DF EE             2262            MOV     A,TOS_L
+07E0 B114           2263            CALL    WRITE_CHAR
+07E2 A84F           2264            MOV     PNTR_L,L_CURS
+07E4 E6             2265    INSL_1: MOV     A,@PNTR_L
+07E5 B114           2266            CALL    WRITE_CHAR
+07E7 08             2267            INC     PNTR_L
+07E8 B40DF9         2268            CJNE    A,#CR,INSL_1
+07EB 22             2269            RET
+                    2270    ;
+                    2271    ;=======
+                    2272    ;
+                    2273    ;
+07EC                2274    INSRT:
+                    2275    ;       Pop line number from top of arithmetic expre
+                    2276    ;       Search BASIC source program for correspondin
+                    2277    ;       If found, delete old line.
+                    2278    ;       Otherwise position cursor before next sequen
+                    2279    ;       If line buffer is not empty then insert line
+                    2280    ;       line buffer, and line terminator.
+                    2281    ;
+07EC 18             2282            DEC     PNTR_L          ;Since previous D_BL
+07ED 884F           2283            MOV     L_CURS,PNTR_L
+07EF F164           2284            CALL    FNDLBL
+07F1 4002           2285            JC      INSR_1
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 37
+
+07F3 F184           2286            CALL    KILL_L          ;Delete line iff lab
+07F5 A94F           2287    INSR_1: MOV     R1,L_CURS
+07F7 19             2288            DEC     R1
+07F8 09             2289    INSR_2: INC     R1
+07F9 E7             2290            MOV     A,@R1
+07FA B40DFB         2291            CJNE    A,#CR,INSR_2
+07FD E9             2292            MOV     A,R1
+07FE C3             2293            CLR     C
+07FF 954F           2294            SUBB    A,L_CURS
+0801 F50F           2295            MOV     STRLEN,A
+0803 6006           2296            JZ      INSR_4
+0805 12079F         2297            CALL    OPEN_L
+0808 1207D8         2298            CALL    INSR_L
+080B C243           2299    INSR_4: CLR     RUNMOD
+080D 22             2300            RET
+                    2301    ;
+                    2302    ;===============
+                    2303    ;
+                    2304    ;
+080E 12013A         2305    COND:   CALL    POP_TOS
+0811 EE             2306            MOV     A,TOS_L
+0812 13             2307            RRC     A
+0813 22             2308            RET
+                    2309    ;
+                    2310    ;=======
+                    2311    ;
+                    2312    ;XFER
+                    2313    ;       Pop the value from the top of the arithmetic
+                    2314    ;       Position cursor at beginning of the BASIC so
+                    2315    ;       with that label and begin source interpretat
+                    2316    ;       (Report error if corresponding source line n
+                    2317    ;
+                    2318    ;
+0814 120764         2319    XFER:   CALL    FNDLBL
+0817 4003           2320            JC      XFERNG
+0819 0208A3         2321            JMP     STMT            ;Begin execution of 
+                    2322    ;
+081C 02011B         2323    XFERNG: JMP     EXP_ER
+                    2324    ;
+                    2325    ;===============
+                    2326    ;
+                    2327    ;
+081F                2328    SAV:
+                    2329    ;       Push BASIC line number of current source lin
+                    2330    ;
+081F AF55           2331            MOV     TOS_H,LABL_H
+0821 AE54           2332            MOV     TOS_L,LABL_L
+0823 020152         2333            JMP     PUSH_TOS
+                    2334    ;
+                    2335    ;===============
+                    2336    ;
+                    2337    ;
+0826                2338    RSTR:
+                    2339    ;       If AES is empty report a nesting error.
+                    2340    ;       Otherwise, pop AES into current BASIC souce 
+                    2341    ;
+0826 120764         2342            CALL    FNDLBL
+0829 120526         2343            CALL    SKPLIN          ;Pass over statement
+082C 0208A3         2344            JMP     STMT
+                    2345    ;
+                    2346    ;===============
+                    2347    ;
+                    2348    ;
+082F                2349    LOOP:
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 38
+
+                    2350    ;       LOOP is called with the AES holding:
+                    2351    ;       (TOS:)  2 byte VALUE of variable after being
+                    2352    ;               2 byte INDEX of variable being incre
+                    2353    ;               1 byte TYPE of variable code,
+                    2354    ;               2 byte LABEL of line initiating FOR 
+                    2355    ;               2 byte LIMIT specified by FOR statem
+                    2356    ;               2 byte INDEX of variable used by FOR
+                    2357    ;               1 byte TYPE of variable code.
+                    2358    ;       If indices disagree, then generate syntax er
+                    2359    ;       Otherwise, store incremented value in variab
+                    2360    ;       If the incremented value <= LIMIT then retur
+                    2361    ;       If incr. val. > LIMIT looping is done, so re
+                    2362    ;
+                    2363    ;       Compare all three bytes of variable index.
+082F E8             2364            MOV     A,R0
+0830 C0E0           2365            PUSH    ACC
+0832 E52A           2366            MOV     A,AESP
+0834 24FE           2367            ADD     A,#-2
+0836 F9             2368            MOV     R1,A
+0837 24F9           2369            ADD     A,#-7
+0839 F8             2370            MOV     R0,A
+083A 7D03           2371            MOV     LP_CNT,#3       ;Set to test three b
+083C E7             2372    LOOP_0: MOV     A,@R1
+083D 66             2373            XRL     A,@R0
+083E 7020           2374            JNZ     LOOP_1
+0840 18             2375            DEC     R0
+0841 19             2376            DEC     R1
+0842 DDF8           2377            DJNZ    LP_CNT,LOOP_0
+                    2378    ;
+                    2379    ;       All three bytes of variable code match.
+0844 D0E0           2380            POP     ACC
+0846 F8             2381            MOV     R0,A
+0847 12023E         2382            CALL    STORE
+084A E52A           2383            MOV     A,AESP
+084C 24FD           2384            ADD     A,#-3
+084E F9             2385            MOV     R1,A
+084F C3             2386            CLR     C
+0850 E7             2387            MOV     A,@R1
+0851 9508           2388            SUBB    A,TMP0
+0853 09             2389            INC     R1
+0854 E7             2390            MOV     A,@R1
+0855 204405         2391            JB      HEXMOD,LOOP_2   ;Branch forward if u
+0858 6480           2392            XRL     A,#80H          ;Adjust sign bits so
+085A 630980         2393            XRL     TMP1,#80H
+085D 9509           2394    LOOP_2: SUBB    A,TMP1
+085F 22             2395            RET
+                    2396    ;
+                    2397    ;       Indices don't match.
+                    2398    ;
+0860 D0E0           2399    LOOP_1: POP     ACC
+0862 F8             2400            MOV     R0,A
+0863 02012F         2401            JMP     SYN_ER
+                    2402    ;
+                    2403    ;=======
+                    2404    ;
+                    2405    ;FIN
+                    2406    ;       Return to line collection routine.
+                    2407    ;
+                    2408    ;
+0866 C243           2409    FIN:    CLR     RUNMOD
+0868 02088A         2410            JMP     CONT            ;Return to line coll
+                    2411    ;
+                    2412    ;===============
+                    2413    ;
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 39
+
+                    2414    ;$EJECT
+                    2415    ;
+                    2416    ;       IL SEQUENCE CONTROL INSTRUCTIONS:
+                    2417    ;       == ======== ======= ============
+                    2418    ;
+                    2419    ;IJMP   (LBL)
+                    2420    ;       Jump to the (potentially distant) IL instruc
+                    2421    ;Note:  In this implementation IL addresses are equi
+                    2422    ;       language addresses, so IJMP performs a gener
+                    2423    ;
+                    2424    ;
+                    2425    ;===============
+                    2426    ;
+                    2427    ;HOP    (LBL)
+                    2428    ;       Perform a branch to the IL instruction at (n
+                    2429    ;Note:  In this implementation IL addresses are equi
+                    2430    ;       language addresses, so HOP performs a simple
+                    2431    ;
+                    2432    ;
+                    2433    ;===============
+                    2434    ;
+                    2435    ;ICALL  (LBL)
+                    2436    ;       Call the IL subroutine starting at instructi
+                    2437    ;       Save the location of the next IL instruction
+                    2438    ;Note:  In this implementation, IL addresses are ide
+                    2439    ;       machine language addresses, and are saved on
+                    2440    ;
+                    2441    ;
+                    2442    ;===============
+                    2443    ;
+                    2444    ;IRET
+                    2445    ;       Return from IL subroutine to location on top
+                    2446    ;Note:  In this implementation, IL addresses are ide
+                    2447    ;       language addresses, which are saved on the h
+                    2448    ;
+                    2449    ;
+                    2450    ;===============
+                    2451    ;
+                    2452    ;MLCALL
+                    2453    ;       Call the ML subroutine starting at the addre
+                    2454    ;
+                    2455    ;
+086B A92A           2456    MLCALL: MOV     R1,AESP
+086D 87F0           2457            MOV     B,@R1
+086F 19             2458            DEC     R1
+0870 E7             2459            MOV     A,@R1
+0871 19             2460            DEC     R1
+0872 892A           2461            MOV     AESP,R1
+0874 C0E0           2462            PUSH    ACC
+0876 C0F0           2463            PUSH    B
+0878 43D018         2464            ORL     PSW,#00011000B  ;Select RB3.
+087B 22             2465            RET                     ;Branch to user rout
+                    2466    ;
+                    2467    ;=======
+                    2468    ;$EJECT
+                    2469    ;$RESTORE
+                    2470    ;
+                    2471    ;       STATEMENT EXECUTOR WRITTEN IN IL (INTERPRETI
+                    2472    ;       OPERATIONS IMPLEMENTED BY ASM51 MPL MACRO PR
+                    2473    ;                       (8/11/80)
+                    2474    ;
+087C 02012F         2475    CMD_NG: JMP     SYN_ER
+                    2476    ;
+087F 120754         2477    START:  CALL    INIT
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 40
+
+0882 C243           2478    ERRENT: CLR     RUNMOD
+0884 758155         2479            MOV     SP,#SP_BASE     ;Re-initialize hardw
+0887 752A2A         2480            MOV     AESP,#AES-1     ;Initialize AES poin
+088A 120106         2481    CONT:   CALL    STROUT
+088D 4F4B8D         2482            DB      'OK',(CR OR 80H)
+0890 120637         2483    CONT_1: CALL    GETLN          ;Receive interactive 
+0893 12051C         2484            CALL    D_BLNK
+                    2485 +1         TSTL_   TOKEN
+0896 1205C5         2486 +1         CALL    TSTN
+0899 500D           2487 +1         JNC     TOKEN
+089B 1207EC         2489            CALL    INSRT
+                    2490 +1         HOP_    CONT_1
+089E 80F0           2491 +1         SJMP    CONT_1
+                    2493    ;
+                    2494    ;=======
+                    2495    ;
+08A0 12075C         2496    XEC:    CALL    XINIT          ;Initialize for seque
+                    2497 +1 STMT:   LINIT_          ;Initialize for line executi
+08A3 120623         2498 +1         CALL   L_INIT
+08A6 40DA           2499 +1         JC      ERRENT
+08A8 1200D2         2501    TOKEN:  CALL    CNTRL
+08AB 12051C         2502            CALL    D_BLNK
+                    2503 +1         TSTV_   S0            ;Parse implied LET com
+08AE 120560         2504 +1         CALL    TSTV
+08B1 5008           2505 +1         JNC     S0
+                    2507    ;*        %TST    (SE4,=)
+08B3 120530         2508            call   tst
+08B6 BD             2509            db      ('=' OR 80H)
+08B7 502F           2510            jnc     se4
+                    2511 +1         HOP_    SE3
+08B9 8013           2512 +1         SJMP    SE3
+                    2514    ;
+                    2515    ;*S0:     %TST    (S1,LET)                ;Parse exp
+08BB 120530         2516    s0:     call   tst
+08BE 4C45D4         2517            db      'LE',('T' OR 80H)
+08C1 5031           2518            jnc     s1
+                    2519 +1         TSTV_   CMD_NG
+08C3 120560         2520 +1         CALL    TSTV
+08C6 50B4           2521 +1         JNC     CMD_NG
+                    2523    ;*        %TST    (CMD_NG,=)
+08C8 120530         2524            call   tst
+08CB BD             2525            db      ('=' OR 80H)
+08CC 50AE           2526            jnc     cmd_ng
+                    2527 +1 SE3:    ICALL_  EXPR
+08CE 120AFB         2528 +1         CALL    EXPR
+                    2530    ;*        %TST    (SE3A,%1,)
+08D1 120530         2531            call   tst
+08D4 AC             2532            db      (',' OR 80H)            ;to match tb
+08D5 5008           2533            jnc     se3a
+08D7 12023A         2534            CALL    SEQ_STORE
+08DA 1203B4         2535            CALL    IINC
+                    2536 +1         HOP_    SE3
+08DD 80EF           2537 +1         SJMP    SE3
+                    2539    ;
+08DF 1205F8         2540    SE3A:   CALL    DONE
+08E2 12023E         2541            CALL    STORE
+08E5 02062C         2542            JMP     NXT
+                    2543    ;
+08E8 1205F8         2544    SE4:    CALL    DONE           ;Process implied PRIN
+08EB 1202A2         2545            CALL    FETCH
+08EE 12068A         2546            CALL    PRN
+08F1 02062A         2547            JMP     NL_NXT
+                    2548    ;
+                    2549    ;=======
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 41
+
+                    2550    ;
+                    2551    ;*S1:     %TST    (S2,GOTO)               ;Parse GOT
+08F4 120530         2552    s1:     call   tst
+08F7 474F54CF       2553            db      'GOT',('O' OR 80H)
+08FB 5008           2554            jnc     s2
+                    2555 +1         ICALL_  EXPR
+08FD 120AFB         2556 +1         CALL    EXPR
+0900 1205FE         2558            CALL    LNDONE
+0903 0114           2559            JMP     XFER
+                    2560    ;
+                    2561    ;=======
+                    2562    ;
+                    2563    ;*S2:     %TST    (S3,GOSUB)              ;Parse GOS
+0905 120530         2564    s2:     call   tst
+0908 474F5355       2565            db      'GOSU',('B' OR 80H)
+090C C2         
+090D 500A           2566            jnc     s3
+090F 111F           2567            CALL    SAV
+                    2568 +1         ICALL_  EXPR
+0911 120AFB         2569 +1         CALL    EXPR
+0914 1205FE         2571            CALL    LNDONE
+0917 0114           2572            JMP     XFER
+                    2573    ;
+                    2574    ;=======
+                    2575    ;
+                    2576    ;*S3:     %TST    (S8,PRINT)              ;Parse PRI
+0919 120530         2577    s3:     call   tst
+091C 5052494E       2578            db      'PRIN',('T' OR 80H)
+0920 D4         
+0921 5044           2579            jnc     s8
+                    2580 +1         IFDONE_ S6B
+0923 120608         2581 +1         CALL    IFDONE
+0926 5039           2582 +1         JNC     S6B
+                    2584    ;*S3A:    %TST    (S3B,;)
+0928 120530         2585    s3a:    call   tst
+092B BB             2586            db      (';' OR 80H)
+092C 5002           2587            jnc     s3b
+                    2588 +1         HOP_    S3A
+092E 80F8           2589 +1         SJMP    S3A
+                    2591    ;
+                    2592    ;*S3B:    %TST    (S3C,%1,)
+0930 120530         2593    s3b:    call   tst
+0933 AC             2594            db      (',' OR 80H)            ;to match TB
+0934 5005           2595            jnc     s3c
+0936 1200E0         2596            CALL    SPC
+                    2597 +1         HOP_    S3A
+0939 80ED           2598 +1         SJMP    S3A
+                    2600    ;
+                    2601 +1 S3C:    IFDONE_ S6A
+093B 120608         2602 +1         CALL    IFDONE
+093E 5024           2603 +1         JNC     S6A
+                    2605 +1         TSTS_   S5
+0940 1205DA         2606 +1         CALL    TSTS
+0943 4006           2607 +1         JC      S5
+                    2609 +1         ICALL_  EXPR
+0945 120AFB         2610 +1         CALL    EXPR
+0948 12068A         2612            CALL    PRN
+                    2613    ;*S5:     %TST    (S5A,%1,)
+094B 120530         2614    s5:     call   tst
+094E AC             2615            db      (',' OR 80H)            ;to match TB
+094F 5005           2616            jnc     s5a
+0951 1200E0         2617            CALL    SPC
+                    2618 +1         HOP_    S3A
+0954 80D2           2619 +1         SJMP    S3A
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 42
+
+                    2621    ;
+                    2622    ;*S5A:    %TST    (S6,;)
+0956 120530         2623    s5a:    call   tst
+0959 BB             2624            db      (';' OR 80H)
+095A 5002           2625            jnc     s6
+                    2626 +1         HOP_    S3A
+095C 80CA           2627 +1         SJMP    S3A
+                    2629    ;
+095E 1205F8         2630    S6:     CALL    DONE
+0961 02062A         2631    S6B:    JMP     NL_NXT
+                    2632    ;
+0964 02062C         2633    S6A:    JMP     NXT
+                    2634    ;
+                    2635    ;=======
+                    2636    ;
+                    2637    ;*S8:     %TST    (S9,IF)         ;Parse IF command.
+0967 120530         2638    s8:     call   tst
+096A 49C6           2639            db      'I',('F' OR 80H)
+096C 5017           2640            jnc     s9
+                    2641 +1         ICALL_  EXPR
+096E 120AFB         2642 +1         CALL    EXPR
+                    2644    ;*        %TST    (S8A,THEN)
+0971 120530         2645            call   tst
+0974 544845CE       2646            db      'THE',('N' OR 80H)
+0978 5000           2647            jnc     s8a
+                    2648 +1 S8A:    COND_   S8B
+097A 110E           2649 +1         CALL   COND
+097C 5002           2650 +1         JNC    S8B
+                    2652 +1         IJMP_   TOKEN         ;Continue parsing comm
+097E 01A8           2653 +1         JMP     TOKEN
+                    2655    ;
+0980 12052A         2656    S8B:    CALL    SKPTXT
+                    2657 +1         IJMP_   STMT
+0983 01A3           2658 +1         JMP     STMT
+                    2660    ;
+                    2661    ;=======
+                    2662    ;
+                    2663    ;*S9:     %TST    (S12,INPUT)             ;Parse INP
+0985 120530         2664    s9:     call   tst
+0988 494E5055       2665            db      'INPU',('T' OR 80H)
+098C D4         
+098D 502C           2666            jnc     s12
+                    2667 +1 S10:    TSTS_   S10B
+098F 1205DA         2668 +1         CALL    TSTS
+0992 400B           2669 +1         JC      S10B
+                    2671 +1         TSTV_   S10D
+0994 120560         2672 +1         CALL    TSTV
+0997 5019           2673 +1         JNC     S10D
+0999 1206FB         2675            CALL    INNUM
+099C 12023E         2676            CALL    STORE
+                    2677    ;*S10B:   %TST    (S10C,;)
+099F 120530         2678    s10b:   call   tst
+09A2 BB             2679            db      (';' OR 80H)
+09A3 5002           2680            jnc     s10c
+                    2681 +1         HOP_    S10
+09A5 80E8           2682 +1         SJMP    S10
+                    2684    ;
+                    2685    ;*S10C:   %TST    (S11,%1,)
+09A7 120530         2686    s10c:   call   tst
+09AA AC             2687            db      (',' OR 80H)            ;to match TB
+09AB 5008           2688            jnc     s11
+09AD 1200E0         2689            CALL    SPC
+                    2690 +1         HOP_    S10
+09B0 80DD           2691 +1         SJMP    S10
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 43
+
+                    2693    ;
+                    2694 +1 S10D:   IJMP_   SYN_NG
+09B2 020BEB         2695 +1         JMP     SYN_NG
+                    2697    ;
+09B5 1205F8         2698    S11:    CALL    DONE
+09B8 02062A         2699            JMP     NL_NXT
+                    2700    ;
+                    2701    ;=======
+                    2702    ;
+                    2703    ;*S12:    %TST    (S13,RETURN)            ;Parse RET
+09BB 120530         2704    s12:    call   tst
+09BE 52455455       2705            db      'RETUR',('N' OR 80H)
+09C2 52CE       
+09C4 5005           2706            jnc     s13
+09C6 1205FE         2707            CALL    LNDONE
+09C9 0126           2708            JMP     RSTR
+                    2709    ;
+                    2710    ;=======
+                    2711    ;
+                    2712    ;*S13:    %TST    (S13A,CALL)             ;Machine l
+09CB 120530         2713    s13:    call   tst
+09CE 43414CCC       2714            db      'CAL',('L' OR 80H)
+09D2 500E           2715            jnc     s13a
+                    2716 +1         ICALL_  EXPR
+09D4 120AFB         2717 +1         CALL    EXPR
+09D7 1205FE         2719            CALL    LNDONE
+                    2720 +1         MLCALL_
+09DA 116B           2721 +1         CALL    MLCALL
+09DC 53D0E7         2722 +1         ANL     PSW,#11100111B
+09DF 02062C         2724            JMP     NXT
+                    2725    ;
+                    2726    ;=======
+                    2727    ;
+                    2728    ;*S13A:   %TST    (S13B,FOR)
+09E2 120530         2729    s13a:   call   tst
+09E5 464FD2         2730            db      'FO',('R' OR 80H)
+09E8 5023           2731            jnc     s13b
+                    2732 +1         TSTV_   FOR_ER
+09EA 120560         2733 +1         CALL    TSTV
+09ED 504D           2734 +1         JNC     FOR_ER
+                    2736    ;*        %TST    (FOR_ER,=)
+09EF 120530         2737            call   tst
+09F2 BD             2738            db      ('=' OR 80H)
+09F3 5047           2739            jnc     for_er
+                    2740 +1         ICALL_  EXPR
+09F5 120AFB         2741 +1         CALL    EXPR
+09F8 12023A         2743            CALL    SEQ_STORE
+                    2744    ;*        %TST    (FOR_ER,TO)
+09FB 120530         2745            call   tst
+09FE 54CF           2746            db      'T',('O' OR 80H)
+0A00 503A           2747            jnc     for_er
+                    2748 +1         ICALL_  EXPR
+0A02 120AFB         2749 +1         CALL    EXPR
+0A05 1205FE         2751            CALL    LNDONE
+0A08 111F           2752            CALL    SAV
+0A0A 02062C         2753            JMP     NXT
+                    2754    ;
+                    2755    ;=======
+                    2756    ;
+                    2757    ;*S13B:   %TST    (S13C,NEXT)
+0A0D 120530         2758    s13b:   call   tst
+0A10 4E4558D4       2759            db      'NEX',('T' OR 80H)
+0A14 5028           2760            jnc     s13c
+                    2761 +1         TSTV_   FOR_ER
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 44
+
+0A16 120560         2762 +1         CALL    TSTV
+0A19 5021           2763 +1         JNC     FOR_ER
+0A1B 1205F8         2765            CALL    DONE
+0A1E 12029E         2766            CALL    SEQ_FETCH
+0A21 1203B4         2767            CALL    IINC
+                    2768 +1         NEXT_LOOP_      FORDON
+0A24 112F           2769 +1         CALL   LOOP
+0A26 4005           2770 +1         JC     FORDON
+0A28 120165         2772            CALL    DUPL
+0A2B 0126           2773            JMP     RSTR
+                    2774    ;
+0A2D 12013A         2775    FORDON: CALL    POP_TOS
+0A30 12013A         2776            CALL    POP_TOS
+0A33 12013A         2777            CALL    POP_TOS
+0A36 12014C         2778            CALL    POP_ACC
+0A39 02062C         2779            JMP     NXT
+                    2780    ;
+                    2781    ;=======
+                    2782    ;
+                    2783 +1 FOR_ER: IJMP_   CMD_NG
+0A3C 017C           2784 +1         JMP     CMD_NG
+                    2786    ;
+                    2787    ;=======
+                    2788    ;
+                    2789    ;*S13C:   %TST    (S14,END)               ;Parse END
+0A3E 120530         2790    s13c:   call   tst
+0A41 454EC4         2791            db      'EN',('D' OR 80H)
+0A44 5005           2792            jnc     s14
+0A46 1205FE         2793            CALL    LNDONE
+0A49 0166           2794            JMP     FIN
+                    2795    ;
+                    2796    ;=======
+                    2797    ;
+                    2798    ;*S14:    %TST    (S15,LIST)              ;Parse LIS
+0A4B 120530         2799    s14:    call   tst
+0A4E 4C4953D4       2800            db      'LIS',('T' OR 80H)
+0A52 5015           2801            jnc     s15
+                    2802 +1         IFDONE_ S14B
+0A54 120608         2803 +1         CALL    IFDONE
+0A57 500B           2804 +1         JNC     S14B
+                    2806 +1         ICALL_  EXPR
+0A59 120AFB         2807 +1         CALL    EXPR
+0A5C 120764         2809            CALL    FNDLBL
+0A5F 1206F0         2810            CALL    LST_1
+                    2811 +1         IJMP_   CONT
+0A62 018A           2812 +1         JMP     CONT
+                    2814    ;
+0A64 1206EC         2815    S14B:   CALL    LST
+                    2816 +1         IJMP_   CONT
+0A67 018A           2817 +1         JMP     CONT
+                    2819    ;
+                    2820    ;=======
+                    2821    ;
+                    2822    ;*S15:    %TST    (S16,RUN)               ;Parse LIS
+0A69 120530         2823    s15:    call   tst
+0A6C 5255CE         2824            db      'RU',('N' OR 80H)
+0A6F 5005           2825            jnc     s16
+0A71 1205FE         2826            CALL    LNDONE
+                    2827 +1         IJMP_   XEC
+0A74 01A0           2828 +1         JMP     XEC
+                    2830    ;
+                    2831    ;=======
+                    2832    ;
+                    2833    ;*S16:    %TST    (S16A,NEW)
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 45
+
+0A76 120530         2834    s16:    call   tst
+0A79 4E45D7         2835            db      'NE',('W' OR 80H)
+0A7C 5005           2836            jnc     s16a
+0A7E 1205F8         2837            CALL    DONE
+                    2838 +1         IJMP_   START
+0A81 017F           2839 +1         JMP     START
+                    2841    ;
+                    2842    ;=======
+                    2843    ;*S16A:   %TST    (S17,RESET)
+0A83 120530         2844    s16a:   call   tst
+0A86 52455345       2845            db      'RESE',('T' OR 80H)
+0A8A D4         
+0A8B 5006           2846            jnc     s17
+0A8D 1205F8         2847            CALL    DONE
+0A90 020000         2848            JMP     0000H
+                    2849    ;
+                    2850    ;=======
+                    2851    ;
+                    2852    ;*S17:    %TST    (S17A,ROM)
+0A93 120530         2853    s17:    call   tst
+0A96 524FCD         2854            db      'RO',('M' OR 80H)
+0A99 500A           2855            jnc     s17a
+0A9B 1205F8         2856            CALL    DONE
+0A9E D241           2857            SETB    ROMMOD
+0AA0 C242           2858            CLR     EXTMOD
+0AA2 02062C         2859            JMP     NXT
+                    2860    ;
+                    2861    ;*S17A:   %TST    (S17B,RAM)
+0AA5 120530         2862    s17a:   call   tst
+0AA8 5241CD         2863            db      'RA',('M' OR 80H)
+0AAB 5008           2864            jnc     s17b
+0AAD 1205F8         2865            CALL    DONE
+0AB0 C241           2866            CLR     ROMMOD
+0AB2 02062C         2867            JMP     NXT
+                    2868    ;
+                    2869    ;*S17B:   %TST    (S17C,PROM)
+0AB5 120530         2870    s17b:   call   tst
+0AB8 50524FCD       2871            db      'PRO',('M' OR 80H)
+0ABC 500A           2872            jnc     s17c
+0ABE 1205F8         2873            CALL    DONE
+0AC1 D241           2874            SETB    ROMMOD
+0AC3 D242           2875            SETB    EXTMOD
+0AC5 02062C         2876            JMP     NXT
+                    2877    ;
+                    2878    ;*S17C:   %TST    (S18,HEX)
+0AC8 120530         2879    s17c:   call   tst
+0ACB 4845D8         2880            db      'HE',('X' OR 80H)
+0ACE 5008           2881            jnc     s18
+0AD0 1205F8         2882            CALL    DONE
+0AD3 D244           2883            SETB    HEXMOD
+0AD5 02062C         2884            JMP     NXT
+                    2885    ;
+                    2886    ;*S18:    %TST    (S19,DECIMAL)
+0AD8 120530         2887    s18:    call   tst
+0ADB 44454349       2888            db      'DECIMA',('L' OR 80H)
+0ADF 4D41CC     
+0AE2 5008           2889            jnc     s19
+0AE4 1205F8         2890            CALL    DONE
+0AE7 C244           2891            CLR     HEXMOD
+0AE9 02062C         2892            JMP     NXT
+                    2893    ;
+                    2894    ;*S19:    %TST    (S20,REM)
+0AEC 120530         2895    s19:    call   tst
+0AEF 5245CD         2896            db      'RE',('M' OR 80H)
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 46
+
+0AF2 5005           2897            jnc     s20
+0AF4 12052A         2898            CALL    SKPTXT
+                    2899 +1         IJMP_   STMT
+0AF7 01A3           2900 +1         JMP     STMT
+                    2902    ;
+                    2903 +1 S20:    IJMP_   CMD_NG
+0AF9 017C           2904 +1         JMP     CMD_NG
+                    2906    ;
+                    2907    ;$EJECT
+                    2908    ;
+                    2909    ;       INTERPRETIVE LANGUAGE SUBROUTINES:
+                    2910    ;       ============ ======== ===========
+                    2911    ;
+                    2912 +1 EXPR:   ICALL_  AR_EXP
+0AFB 120B0B         2913 +1         CALL    AR_EXP
+                    2915 +1 E0:     ICALL_  RELOP
+0AFE 120BED         2916 +1         CALL    RELOP
+0B01 5046           2918            JNC     E5
+                    2919 +1         ICALL_  AR_EXP
+0B03 120B0B         2920 +1         CALL    AR_EXP
+0B06 12048E         2922            CALL    CMPR
+                    2923 +1         HOP_    E0
+0B09 80F3           2924 +1         SJMP    E0
+                    2926    ;
+                    2927 +1 AR_EXP: ICALL_  TERM
+0B0B 120B4A         2928 +1         CALL    TERM
+                    2930    ;*E1:     %TST    (E2,+)
+0B0E 120530         2931    e1:     call   tst
+0B11 AB             2932            db      ('+' OR 80H)
+0B12 5008           2933            jnc     e2
+                    2934 +1         ICALL_  TERM
+0B14 120B4A         2935 +1         CALL    TERM
+0B17 120364         2937            CALL    IADD
+                    2938 +1         HOP_    E1
+0B1A 80F2           2939 +1         SJMP    E1
+                    2941    ;
+                    2942    ;*E2:     %TST    (E3,-)
+0B1C 120530         2943    e2:     call   tst
+0B1F AD             2944            db      ('-' OR 80H)
+0B20 5008           2945            jnc     e3
+                    2946 +1         ICALL_  TERM
+0B22 120B4A         2947 +1         CALL    TERM
+0B25 12036A         2949            CALL    ISUB
+                    2950 +1         HOP_    E1
+0B28 80E4           2951 +1         SJMP    E1
+                    2953    ;
+                    2954    ;*E3:     %TST    (E4,OR)
+0B2A 120530         2955    e3:     call   tst
+0B2D 4FD2           2956            db      'O',('R' OR 80H)
+0B2F 5008           2957            jnc     e4
+                    2958 +1         ICALL_  TERM
+0B31 120B4A         2959 +1         CALL    TERM
+0B34 120380         2961            CALL    IOR
+                    2962 +1         HOP_    E1
+0B37 80D5           2963 +1         SJMP    E1
+                    2965    ;
+                    2966    ;*E4:     %TST    (E5,XOR)
+0B39 120530         2967    e4:     call   tst
+0B3C 584FD2         2968            db      'XO',('R' OR 80H)
+0B3F 5008           2969            jnc     e5
+                    2970 +1         ICALL_  TERM
+0B41 120B4A         2971 +1         CALL    TERM
+0B44 12038A         2973            CALL    IXOR
+                    2974 +1         HOP_    E1
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 47
+
+0B47 80C5           2975 +1         SJMP    E1
+                    2977    ;
+0B49 22             2978    E5:     RET
+                    2979    ;
+                    2980    ;=======
+                    2981    ;
+                    2982 +1 TERM:   ICALL_  FACT
+0B4A 120B8A         2983 +1         CALL    FACT
+                    2985    ;*TERM_0: %TST    (TERM_1,*)
+0B4D 120530         2986    term_0: call   tst
+0B50 AA             2987            db      ('*' OR 80H)
+0B51 5008           2988            jnc     term_1
+                    2989 +1         ICALL_  FACT
+0B53 120B8A         2990 +1         CALL    FACT
+0B56 1203F6         2992            CALL    IMUL
+                    2993 +1         HOP_    TERM_0
+0B59 80F2           2994 +1         SJMP    TERM_0
+                    2996    ;
+                    2997    ;*TERM_1: %TST    (TERM_2,/)
+0B5B 120530         2998    term_1: call   tst
+0B5E AF             2999            db      ('/' OR 80H)
+0B5F 5008           3000            jnc     term_2
+                    3001 +1         ICALL_  FACT
+0B61 120B8A         3002 +1         CALL    FACT
+0B64 120409         3004            CALL    IDIV
+                    3005 +1         HOP_    TERM_0
+0B67 80E4           3006 +1         SJMP    TERM_0
+                    3008    ;
+                    3009    ;*TERM_2: %TST    (TERM_3,AND)
+0B69 120530         3010    term_2: call   tst
+0B6C 414EC4         3011            db      'AN',('D' OR 80H)
+0B6F 5008           3012            jnc     term_3
+                    3013 +1         ICALL_  FACT
+0B71 120B8A         3014 +1         CALL    FACT
+0B74 120376         3016            CALL    IAND
+                    3017 +1         HOP_    TERM_0
+0B77 80D4           3018 +1         SJMP    TERM_0
+                    3020    ;
+                    3021    ;*TERM_3: %TST    (TERM_4,MOD)
+0B79 120530         3022    term_3: call   tst
+0B7C 4D4FC4         3023            db      'MO',('D' OR 80H)
+0B7F 5008           3024            jnc     term_4
+                    3025 +1         ICALL_  FACT
+0B81 120B8A         3026 +1         CALL    FACT
+0B84 120405         3028            CALL    IMOD
+                    3029 +1         HOP_    TERM_0
+0B87 80C4           3030 +1         SJMP    TERM_0
+                    3032    ;
+0B89 22             3033    TERM_4: RET
+                    3034    ;
+                    3035    ;=======
+                    3036    ;
+                    3037    ;*FACT:   %TST    (FACT_1,-)
+0B8A 120530         3038    fact:   call   tst
+0B8D AD             3039            db      ('-' OR 80H)
+0B8E 5007           3040            jnc     fact_1
+                    3041 +1         ICALL_  VAR
+0B90 120BA6         3042 +1         CALL    VAR
+0B93 120394         3044            CALL    NEG
+0B96 22             3045            RET
+                    3046    ;
+                    3047    ;*FACT_1: %TST    (VAR,NOT)
+0B97 120530         3048    fact_1: call   tst
+0B9A 4E4FD4         3049            db      'NO',('T' OR 80H)
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 48
+
+0B9D 5007           3050            jnc     var
+                    3051 +1         ICALL_  VAR
+0B9F 120BA6         3052 +1         CALL    VAR
+0BA2 1203A3         3054            CALL    ICPL
+0BA5 22             3055            RET
+                    3056    ;
+                    3057    ;
+                    3058    ;=======
+                    3059    ;
+                    3060 +1 VAR:    TSTV_   VAR_0
+0BA6 120560         3061 +1         CALL    TSTV
+0BA9 5004           3062 +1         JNC     VAR_0
+0BAB 1202A2         3064            CALL    FETCH
+0BAE 22             3065            RET
+                    3066    ;
+                    3067 +1 VAR_0:  TSTN_   VAR_1
+0BAF 1205C5         3068 +1         CALL    TSTN
+0BB2 5001           3069 +1         JNC     VAR_1
+0BB4 22             3071            RET
+                    3072    ;
+                    3073    ;*VAR_1:  %TST    (VAR_1A,RND)
+0BB5 120530         3074    var_1:  call   tst
+0BB8 524EC4         3075            db      'RN',('D' OR 80H)
+0BBB 5010           3076            jnc     var_1a
+0BBD 120466         3077            CALL    RND
+                    3078 +1         ICALL_  VAR_2
+0BC0 120BDC         3079 +1         CALL    VAR_2
+0BC3 120405         3081            CALL    IMOD
+0BC6 1203A6         3082            CALL    IABS
+0BC9 1203B4         3083            CALL    IINC
+0BCC 22             3084            RET
+                    3085    ;
+                    3086    ;*VAR_1A: %TST    (VAR_2,ABS)
+0BCD 120530         3087    var_1a: call   tst
+0BD0 4142D3         3088            db      'AB',('S' OR 80H)
+0BD3 5007           3089            jnc     var_2
+                    3090 +1         ICALL_  VAR_2
+0BD5 120BDC         3091 +1         CALL    VAR_2
+0BD8 1203A6         3093            CALL    IABS
+0BDB 22             3094            RET
+                    3095    ;
+                    3096    ;*VAR_2:  %TST    (SYN_NG,%1()
+0BDC 120530         3097    var_2:  call   tst
+0BDF A8             3098            db      ('(' OR 80H)            ;to match TB
+0BE0 5009           3099            jnc     syn_ng
+                    3100 +1         ICALL_  EXPR
+0BE2 51FB           3101 +1         CALL    EXPR
+                    3103    ;*        %TST    (SYN_NG,%1))
+0BE4 120530         3104            call   tst
+0BE7 A9             3105            db      (')' OR 80H)            ;to match TB
+0BE8 5001           3106            jnc     syn_ng
+0BEA 22             3107            RET
+                    3108    ;
+                    3109    ;=======
+                    3110    ;
+                    3111 +1 SYN_NG: IJMP_   CMD_NG
+0BEB 017C           3112 +1         JMP     CMD_NG
+                    3114    ;
+                    3115    ;$EJECT
+                    3116    ;
+0BED                3117    RELOP:
+                    3118    ;       Search for relational operator in text strin
+                    3119    ;       If found, push appropriate operator code on 
+                    3120    ;       carry set.
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 49
+
+                    3121    ;       Otherwise restore cursor and return with car
+                    3122    ;
+                    3123    ;*        %TST    (REL_1,=)
+0BED 120530         3124            call   tst
+0BF0 BD             3125            db      ('=' OR 80H)
+0BF1 5005           3126            jnc     rel_1
+                    3127 +1         LIT_    010B            ;Test for _=_
+0BF3 120179         3128 +1         CALL    LIT
+0BF6 02             3129 +1         DB      010B
+0BF7 22             3131            RET
+                    3132    ;
+                    3133    ;*REL_1:  %TST    (REL_2,<=)
+0BF8 120530         3134    rel_1:  call   tst
+0BFB 3CBD           3135            db      '<',('=' OR 80H)
+0BFD 5005           3136            jnc     rel_2
+                    3137 +1         LIT_    110B            ;Test for <=_
+0BFF 120179         3138 +1         CALL    LIT
+0C02 06             3139 +1         DB      110B
+0C03 22             3141            RET
+                    3142    ;
+                    3143    ;*REL_2:  %TST    (REL_3,<>)
+0C04 120530         3144    rel_2:  call   tst
+0C07 3CBE           3145            db      '<',('>' OR 80H)
+0C09 5005           3146            jnc     rel_3
+                    3147 +1         LIT_    101B            ;Test for <_>
+0C0B 120179         3148 +1         CALL    LIT
+0C0E 05             3149 +1         DB      101B
+0C0F 22             3151            RET
+                    3152    ;
+                    3153    ;*REL_3:  %TST    (REL_4,<)
+0C10 120530         3154    rel_3:  call   tst
+0C13 BC             3155            db      ('<' OR 80H)
+0C14 5005           3156            jnc     rel_4
+                    3157 +1         LIT_    100B            ;Test for <__
+0C16 120179         3158 +1         CALL    LIT
+0C19 04             3159 +1         DB      100B
+0C1A 22             3161            RET
+                    3162    ;
+                    3163    ;*REL_4:  %TST    (REL_5,>=)
+0C1B 120530         3164    rel_4:  call   tst
+0C1E 3EBD           3165            db      '>',('=' OR 80H)
+0C20 5005           3166            jnc     rel_5
+                    3167 +1         LIT_    011B            ;Test for _=>
+0C22 120179         3168 +1         CALL    LIT
+0C25 03             3169 +1         DB      011B
+0C26 22             3171            RET
+                    3172    ;
+                    3173    ;*REL_5:  %TST    (REL_6,>)
+0C27 120530         3174    rel_5:  call   tst
+0C2A BE             3175            db      ('>' OR 80H)
+0C2B 5005           3176            jnc     rel_6
+                    3177 +1         LIT_    001B            ;Test for __>
+0C2D 120179         3178 +1         CALL    LIT
+0C30 01             3179 +1         DB      001B
+0C31 22             3181            RET
+                    3182    ;
+0C32 C3             3183    REL_6:  CLR     C
+0C33 22             3184            RET
+                    3185    ;
+                    3186    ;=======
+                    3187    ;
+                    3188    ;$EJECT
+                    3189    ;$LIST
+                    3190    ;
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 50
+
+0C34 0F             3191            INC     R7              ;Dummy ML program.
+0C35 8F90           3192            MOV     P1,R7
+0C37 22             3193            RET
+                    3194    ;
+0C38                3195    INTROM:                         ;Start of ROM progra
+                    3196    ;$INCLUDE(TBACEY.SRC)
+0C38 0835           3197            dw      2101
+0C3A 50522E22       3198            db      'PR."Hello"',CR
+0C3E 48656C6C   
+0C42 6F220D     
+0C45 0836           3199            dw      2102
+0C47 50522E22       3200            db      'PR."This is being run under Tiny Ba
+0C4B 54686973   
+0C4F 20697320   
+0C53 6265696E   
+0C57 67207275   
+0C5B 6E20756E   
+0C5F 64657220   
+0C63 54696E79   
+0C67 20426173   
+0C6B 69632056   
+0C6F 322E3322   
+0C73 0D         
+0C74 0BE0           3201            dw      3040
+0C76 50522E3A       3202            db      'PR.:IN."TYPE anything TO END PROGRA
+0C7A 494E2E22   
+0C7E 54595045   
+0C82 20616E79   
+0C86 7468696E   
+0C8A 6720544F   
+0C8E 20454E44   
+0C92 2050524F   
+0C96 4752414D   
+0C9A 222C440D   
+0C9E 0BEA           3203            dw      3050
+0CA0 50522E22       3204            db      'PR."Have fun!!.....J Lum  4/25/92"'
+0CA4 48617665   
+0CA8 2066756E   
+0CAC 21212E2E   
+0CB0 2E2E2E4A   
+0CB4 204C756D   
+0CB8 2020342F   
+0CBC 32352F39   
+0CC0 32220D     
+0CC3 0BF4           3205            dw      3060
+0CC5 454E440D       3206            db      'END',CR
+0CC9 80             3207            DB      80H             ;Marks end of progra
+                    3208    ;
+                    3209            END
+                    3210    
+
+VERSION 1.2h ASSEMBLY COMPLETE, 0 ERRORS FOUND
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 51
+
+ACC. . . . . . . . . . . . . . .  D ADDR  00E0H  PREDEFINED  
+ADD_16 . . . . . . . . . . . . .  C ADDR  035CH  
+ADR_ER . . . . . . . . . . . . .  C ADDR  0202H  
+AES. . . . . . . . . . . . . . .  D ADDR  002BH  
+AESLEN . . . . . . . . . . . . .    NUMB  0024H  
+AESP . . . . . . . . . . . . . .  D ADDR  002AH  
+AES_ER . . . . . . . . . . . . .  C ADDR  0124H  
+ALPHAB . . . . . . . . . . . . .  C ADDR  056DH  
+APND_1 . . . . . . . . . . . . .  C ADDR  0329H  
+APND_2 . . . . . . . . . . . . .  C ADDR  034DH  
+APND_4 . . . . . . . . . . . . .  C ADDR  0327H  
+APN_ER . . . . . . . . . . . . .  C ADDR  034FH  
+APPEND . . . . . . . . . . . . .  C ADDR  030CH  
+AR_EXP . . . . . . . . . . . . .  C ADDR  0B0BH  
+ASCTBL . . . . . . . . . . . . .  C ADDR  00F6H  
+B. . . . . . . . . . . . . . . .  D ADDR  00F0H  PREDEFINED  
+BAUDID . . . . . . . . . . . . .  C ADDR  0046H  
+BEL. . . . . . . . . . . . . . .    NUMB  0007H  
+BIG_PROBLEM. . . . . . . . . . .  C ADDR  0483H  NOT USED  
+CHAR . . . . . . . . . . . . . .    REG4         
+CHAR_FLG . . . . . . . . . . . .  B ADDR  0049H  
+CMD_NG . . . . . . . . . . . . .  C ADDR  087CH  
+CMPR . . . . . . . . . . . . . .  C ADDR  048EH  
+CMPR_1 . . . . . . . . . . . . .  C ADDR  04ADH  
+CMPR_2 . . . . . . . . . . . . .  C ADDR  04B3H  
+CMPR_4 . . . . . . . . . . . . .  C ADDR  04A5H  
+CNTRET . . . . . . . . . . . . .  C ADDR  00DFH  
+CNTRL. . . . . . . . . . . . . .  C ADDR  00D2H  
+CNTR_2 . . . . . . . . . . . . .  C ADDR  00DAH  
+COND . . . . . . . . . . . . . .  C ADDR  080EH  
+CONT . . . . . . . . . . . . . .  C ADDR  088AH  
+CONT_1 . . . . . . . . . . . . .  C ADDR  0890H  
+COUT_1 . . . . . . . . . . . . .  C ADDR  00D1H  
+COUT_2 . . . . . . . . . . . . .  C ADDR  00C9H  
+COUT_3 . . . . . . . . . . . . .  C ADDR  00CDH  
+CR . . . . . . . . . . . . . . .    NUMB  000DH  
+CREATE . . . . . . . . . . . . .  C ADDR  02FFH  
+CREA_1 . . . . . . . . . . . . .  C ADDR  030BH  
+CURS_H . . . . . . . . . . . . .  D ADDR  0052H  
+CURS_L . . . . . . . . . . . . .  D ADDR  0051H  
+C_IN . . . . . . . . . . . . . .  C ADDR  0097H  
+C_IN_1 . . . . . . . . . . . . .  C ADDR  00B2H  
+C_IN_2 . . . . . . . . . . . . .  C ADDR  00A6H  
+C_OUT. . . . . . . . . . . . . .  C ADDR  00B5H  
+C_SAVE . . . . . . . . . . . . .  D ADDR  0053H  
+DD001. . . . . . . . . . . . . .  C ADDR  0270H  NOT USED  
+DD002. . . . . . . . . . . . . .  C ADDR  02CFH  NOT USED  
+DD003. . . . . . . . . . . . . .  C ADDR  04E8H  NOT USED  
+DD004. . . . . . . . . . . . . .  C ADDR  050EH  NOT USED  
+DD005. . . . . . . . . . . . . .  C ADDR  0097H  NOT USED  
+DD006. . . . . . . . . . . . . .  C ADDR  00B5H  NOT USED  
+DD007. . . . . . . . . . . . . .  C ADDR  00B8H  NOT USED  
+DD008. . . . . . . . . . . . . .  C ADDR  00BFH  NOT USED  
+DD009. . . . . . . . . . . . . .  C ADDR  00C2H  NOT USED  
+DD010. . . . . . . . . . . . . .  C ADDR  0734H  NOT USED  
+DD012. . . . . . . . . . . . . .  C ADDR  0003H  NOT USED  
+DD014. . . . . . . . . . . . . .  C ADDR  000BH  NOT USED  
+DD016. . . . . . . . . . . . . .  C ADDR  0013H  NOT USED  
+DD018. . . . . . . . . . . . . .  C ADDR  001BH  NOT USED  
+DD020. . . . . . . . . . . . . .  C ADDR  0023H  NOT USED  
+DEST_H . . . . . . . . . . . . .    REG3         
+DEST_L . . . . . . . . . . . . .    REG1         
+DIV_1. . . . . . . . . . . . . .  C ADDR  045CH  
+DIV_2. . . . . . . . . . . . . .  C ADDR  0461H  
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 52
+
+DIV_LP . . . . . . . . . . . . .  C ADDR  042FH  
+DIV_NG . . . . . . . . . . . . .  C ADDR  0464H  
+DIV_RP . . . . . . . . . . . . .  C ADDR  0446H  
+DONE . . . . . . . . . . . . . .  C ADDR  05F8H  
+DONE_1 . . . . . . . . . . . . .  C ADDR  0600H  
+DONE_2 . . . . . . . . . . . . .  C ADDR  0604H  
+DPH. . . . . . . . . . . . . . .  D ADDR  0083H  PREDEFINED  
+DPL. . . . . . . . . . . . . . .  D ADDR  0082H  PREDEFINED  
+DUPL . . . . . . . . . . . . . .  C ADDR  0165H  
+D_BLNK . . . . . . . . . . . . .  C ADDR  051CH  
+E0 . . . . . . . . . . . . . . .  C ADDR  0AFEH  
+E1 . . . . . . . . . . . . . . .  C ADDR  0B0EH  
+E2 . . . . . . . . . . . . . . .  C ADDR  0B1CH  
+E3 . . . . . . . . . . . . . . .  C ADDR  0B2AH  
+E4 . . . . . . . . . . . . . . .  C ADDR  0B39H  
+E5 . . . . . . . . . . . . . . .  C ADDR  0B49H  
+ERRENT . . . . . . . . . . . . .  C ADDR  0882H  
+ERROUT . . . . . . . . . . . . .  C ADDR  0118H  
+EXPR . . . . . . . . . . . . . .  C ADDR  0AFBH  
+EXP_ER . . . . . . . . . . . . .  C ADDR  011BH  
+EXP_OV . . . . . . . . . . . . .  C ADDR  0359H  
+EXTINI . . . . . . . . . . . . .  C ADDR  074AH  
+EXTMOD . . . . . . . . . . . . .  B ADDR  0042H  
+EXTRAM . . . . . . . . . . . . .    NUMB  2034H  
+EXTROM . . . . . . . . . . . . .    NUMB  1080H  
+EXTVAR . . . . . . . . . . . . .  B ADDR  0040H  
+F0 . . . . . . . . . . . . . . .  B ADDR  00D5H  PREDEFINED  
+FACT . . . . . . . . . . . . . .  C ADDR  0B8AH  
+FACT_1 . . . . . . . . . . . . .  C ADDR  0B97H  
+FETBDN . . . . . . . . . . . . .  C ADDR  02FAH  
+FETCBY . . . . . . . . . . . . .  C ADDR  02F4H  
+FETCH. . . . . . . . . . . . . .  C ADDR  02A2H  
+FETDBY . . . . . . . . . . . . .  C ADDR  02DBH  
+FETDIR . . . . . . . . . . . . .  C ADDR  0212H  
+FETERR . . . . . . . . . . . . .  C ADDR  02D9H  
+FETEXT . . . . . . . . . . . . .  C ADDR  02CEH  
+FETJTB . . . . . . . . . . . . .  C ADDR  02B6H  
+FETRBI . . . . . . . . . . . . .  C ADDR  02E1H  
+FETSFR . . . . . . . . . . . . .  C ADDR  0218H  
+FETVAR . . . . . . . . . . . . .  C ADDR  02BBH  
+FETXBY . . . . . . . . . . . . .  C ADDR  02EDH  
+FET_0. . . . . . . . . . . . . .  C ADDR  02A4H  
+FET_1. . . . . . . . . . . . . .  C ADDR  02B1H  
+FIN. . . . . . . . . . . . . . .  C ADDR  0866H  
+FLAGS. . . . . . . . . . . . . .  D ADDR  0029H  
+FNDDON . . . . . . . . . . . . .  C ADDR  0782H  
+FNDLBL . . . . . . . . . . . . .  C ADDR  0764H  
+FND_1. . . . . . . . . . . . . .  C ADDR  076AH  
+FORDON . . . . . . . . . . . . .  C ADDR  0A2DH  
+FOR_ER . . . . . . . . . . . . .  C ADDR  0A3CH  
+GETLN. . . . . . . . . . . . . .  C ADDR  0637H  
+GETL_0 . . . . . . . . . . . . .  C ADDR  063DH  
+GETL_1 . . . . . . . . . . . . .  C ADDR  0642H  
+GETL_2 . . . . . . . . . . . . .  C ADDR  067EH  
+GETL_3 . . . . . . . . . . . . .  C ADDR  0676H  
+GETL_4 . . . . . . . . . . . . .  C ADDR  066EH  
+GETL_5 . . . . . . . . . . . . .  C ADDR  0659H  
+GETL_6 . . . . . . . . . . . . .  C ADDR  064EH  
+GETL_7 . . . . . . . . . . . . .  C ADDR  0662H  
+GETROM . . . . . . . . . . . . .  C ADDR  04ECH  
+GET_BUF. . . . . . . . . . . . .  C ADDR  04E5H  
+GET_C. . . . . . . . . . . . . .  C ADDR  04E0H  
+HEXMOD . . . . . . . . . . . . .  B ADDR  0044H  
+H_FLG. . . . . . . . . . . . . .  B ADDR  004DH  
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 53
+
+IABS . . . . . . . . . . . . . .  C ADDR  03A6H  
+IADD . . . . . . . . . . . . . .  C ADDR  0364H  
+IAND . . . . . . . . . . . . . .  C ADDR  0376H  
+ICPL . . . . . . . . . . . . . .  C ADDR  03A3H  
+IDIV . . . . . . . . . . . . . .  C ADDR  0409H  
+IDIV_0 . . . . . . . . . . . . .  C ADDR  040BH  
+IFDN_1 . . . . . . . . . . . . .  C ADDR  060EH  
+IFDN_2 . . . . . . . . . . . . .  C ADDR  0612H  
+IFDONE . . . . . . . . . . . . .  C ADDR  0608H  
+IINC . . . . . . . . . . . . . .  C ADDR  03B4H  
+IINC_1 . . . . . . . . . . . . .  C ADDR  03BDH  
+IMOD . . . . . . . . . . . . . .  C ADDR  0405H  
+IMUL . . . . . . . . . . . . . .  C ADDR  03F6H  
+IMUL_1 . . . . . . . . . . . . .  C ADDR  03CAH  
+IMUL_2 . . . . . . . . . . . . .  C ADDR  03D4H  
+IMUL_3 . . . . . . . . . . . . .  C ADDR  03DEH  
+INDEX. . . . . . . . . . . . . .  C ADDR  05B3H  
+INDTBL . . . . . . . . . . . . .  C ADDR  01C5H  
+INIT . . . . . . . . . . . . . .  C ADDR  0754H  
+INIT_1 . . . . . . . . . . . . .  C ADDR  0743H  
+INIT_2 . . . . . . . . . . . . .  C ADDR  074EH  
+INIT_3 . . . . . . . . . . . . .  C ADDR  0753H  
+INNUM. . . . . . . . . . . . . .  C ADDR  06FBH  
+INSL_1 . . . . . . . . . . . . .  C ADDR  07E4H  
+INSRT. . . . . . . . . . . . . .  C ADDR  07ECH  
+INSR_1 . . . . . . . . . . . . .  C ADDR  07F5H  
+INSR_2 . . . . . . . . . . . . .  C ADDR  07F8H  
+INSR_4 . . . . . . . . . . . . .  C ADDR  080BH  
+INSR_L . . . . . . . . . . . . .  C ADDR  07D8H  
+INTROM . . . . . . . . . . . . .  C ADDR  0C38H  
+INUM_0 . . . . . . . . . . . . .  C ADDR  0701H  
+INUM_1 . . . . . . . . . . . . .  C ADDR  071AH  
+INUM_2 . . . . . . . . . . . . .  C ADDR  0721H  
+INUM_3 . . . . . . . . . . . . .  C ADDR  070AH  
+INUM_4 . . . . . . . . . . . . .  C ADDR  070FH  
+INUM_5 . . . . . . . . . . . . .  C ADDR  0716H  
+INUM_6 . . . . . . . . . . . . .  C ADDR  0727H  
+IOR. . . . . . . . . . . . . . .  C ADDR  0380H  
+ISUB . . . . . . . . . . . . . .  C ADDR  036AH  
+IXOR . . . . . . . . . . . . . .  C ADDR  038AH  
+KILL_2 . . . . . . . . . . . . .  C ADDR  078AH  
+KILL_3 . . . . . . . . . . . . .  C ADDR  0795H  
+KILL_9 . . . . . . . . . . . . .  C ADDR  079EH  
+KILL_L . . . . . . . . . . . . .  C ADDR  0784H  
+LABL_H . . . . . . . . . . . . .  D ADDR  0055H  
+LABL_L . . . . . . . . . . . . .  D ADDR  0054H  
+LF . . . . . . . . . . . . . . .    NUMB  000AH  
+LINI_1 . . . . . . . . . . . . .  C ADDR  0628H  
+LIT. . . . . . . . . . . . . . .  C ADDR  0179H  
+LIT_1. . . . . . . . . . . . . .  C ADDR  0188H  
+LNDONE . . . . . . . . . . . . .  C ADDR  05FEH  
+LOAD_PNTR. . . . . . . . . . . .  C ADDR  04D9H  
+LOOP . . . . . . . . . . . . . .  C ADDR  082FH  
+LOOP_0 . . . . . . . . . . . . .  C ADDR  083CH  
+LOOP_1 . . . . . . . . . . . . .  C ADDR  0860H  
+LOOP_2 . . . . . . . . . . . . .  C ADDR  085DH  
+LP_CNT . . . . . . . . . . . . .    REG5         
+LST. . . . . . . . . . . . . . .  C ADDR  06ECH  
+LSTLIN . . . . . . . . . . . . .  C ADDR  06D5H  
+LSTL_1 . . . . . . . . . . . . .  C ADDR  06EBH  
+LSTL_2 . . . . . . . . . . . . .  C ADDR  06E4H  
+LSTRET . . . . . . . . . . . . .  C ADDR  06F8H  
+LST_1. . . . . . . . . . . . . .  C ADDR  06F0H  
+L_CURS . . . . . . . . . . . . .  D ADDR  004FH  
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 54
+
+L_INIT . . . . . . . . . . . . .  C ADDR  0623H  
+MLCALL . . . . . . . . . . . . .  C ADDR  086BH  
+MODE . . . . . . . . . . . . . .  D ADDR  0028H  
+MOD_FLG. . . . . . . . . . . . .  B ADDR  004CH  
+MSKTBL . . . . . . . . . . . . .  C ADDR  0232H  
+MSK_PC . . . . . . . . . . . . .  C ADDR  022FH  
+MUL_16 . . . . . . . . . . . . .  C ADDR  03BEH  
+NEG. . . . . . . . . . . . . . .  C ADDR  0394H  
+NEG_0. . . . . . . . . . . . . .  C ADDR  0397H  
+NEG_IF_NEG . . . . . . . . . . .  C ADDR  03B0H  
+NIBOUT . . . . . . . . . . . . .  C ADDR  00E7H  
+NIBO_1 . . . . . . . . . . . . .  C ADDR  00F2H  
+NIBO_2 . . . . . . . . . . . . .  C ADDR  00EEH  
+NIBO_3 . . . . . . . . . . . . .  C ADDR  00F5H  
+NLINE. . . . . . . . . . . . . .  C ADDR  00B3H  
+NL_NXT . . . . . . . . . . . . .  C ADDR  062AH  
+NOTSYM . . . . . . . . . . . . .  C ADDR  05B8H  
+NOTVAR . . . . . . . . . . . . .  C ADDR  057AH  
+NO_PROBLEM . . . . . . . . . . .  C ADDR  0487H  
+NO_SFR . . . . . . . . . . . . .    NUMB  000EH  
+NO_VAR . . . . . . . . . . . . .    NUMB  000CH  
+NXT. . . . . . . . . . . . . . .  C ADDR  062CH  
+NXT_1. . . . . . . . . . . . . .  C ADDR  0634H  
+OPEN_1 . . . . . . . . . . . . .  C ADDR  07BFH  
+OPEN_2 . . . . . . . . . . . . .  C ADDR  07CCH  
+OPEN_3 . . . . . . . . . . . . .  C ADDR  07A3H  
+OPEN_4 . . . . . . . . . . . . .  C ADDR  07B1H  
+OPEN_5 . . . . . . . . . . . . .  C ADDR  07AAH  
+OPEN_6 . . . . . . . . . . . . .  C ADDR  07D1H  
+OPEN_L . . . . . . . . . . . . .  C ADDR  079FH  
+OV . . . . . . . . . . . . . . .  B ADDR  00D2H  PREDEFINED  
+OV_TST . . . . . . . . . . . . .  C ADDR  0352H  
+P1 . . . . . . . . . . . . . . .  D ADDR  0090H  PREDEFINED  
+P2 . . . . . . . . . . . . . . .  D ADDR  00A0H  PREDEFINED  
+PNTR_H . . . . . . . . . . . . .    REG2         
+PNTR_L . . . . . . . . . . . . .    REG0         
+POP_ACC. . . . . . . . . . . . .  C ADDR  014CH  
+POP_TOS. . . . . . . . . . . . .  C ADDR  013AH  
+PRN. . . . . . . . . . . . . . .  C ADDR  068AH  
+PRNHEX . . . . . . . . . . . . .  C ADDR  06B7H  
+PRNH_1 . . . . . . . . . . . . .  C ADDR  06C5H  
+PRNRET . . . . . . . . . . . . .  C ADDR  06D4H  
+PRNTOS . . . . . . . . . . . . .  C ADDR  0690H  
+PRN_1. . . . . . . . . . . . . .  C ADDR  06A0H  
+PSW. . . . . . . . . . . . . . .  D ADDR  00D0H  PREDEFINED  
+PUSH_C . . . . . . . . . . . . .  C ADDR  04B5H  
+PUSH_TOS . . . . . . . . . . . .  C ADDR  0152H  
+PUTROM . . . . . . . . . . . . .  C ADDR  0512H  
+PUT_BUF. . . . . . . . . . . . .  C ADDR  050BH  
+RAMLIM . . . . . . . . . . . . .    NUMB  3000H  
+RAM_INIT . . . . . . . . . . . .  C ADDR  072FH  
+RDCHDN . . . . . . . . . . . . .  C ADDR  0508H  
+READ_CHAR. . . . . . . . . . . .  C ADDR  04FDH  
+READ_LABEL . . . . . . . . . . .  C ADDR  0616H  
+RELOP. . . . . . . . . . . . . .  C ADDR  0BEDH  
+REL_1. . . . . . . . . . . . . .  C ADDR  0BF8H  
+REL_2. . . . . . . . . . . . . .  C ADDR  0C04H  
+REL_3. . . . . . . . . . . . . .  C ADDR  0C10H  
+REL_4. . . . . . . . . . . . . .  C ADDR  0C1BH  
+REL_5. . . . . . . . . . . . . .  C ADDR  0C27H  
+REL_6. . . . . . . . . . . . . .  C ADDR  0C32H  
+REREAD . . . . . . . . . . . . .  C ADDR  0509H  
+REWIND . . . . . . . . . . . . .  C ADDR  04BBH  
+REWROM . . . . . . . . . . . . .  C ADDR  04C5H  
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 55
+
+RI . . . . . . . . . . . . . . .  B ADDR  0098H  PREDEFINED  
+RND. . . . . . . . . . . . . . .  C ADDR  0466H  
+ROMMOD . . . . . . . . . . . . .  B ADDR  0041H  
+RSTR . . . . . . . . . . . . . .  C ADDR  0826H  
+RUNMOD . . . . . . . . . . . . .  B ADDR  0043H  
+RUNROM . . . . . . . . . . . . .  C ADDR  0090H  
+RWXROM . . . . . . . . . . . . .  C ADDR  04CDH  
+RXD. . . . . . . . . . . . . . .  B ADDR  00B0H  PREDEFINED  
+S0 . . . . . . . . . . . . . . .  C ADDR  08BBH  
+S1 . . . . . . . . . . . . . . .  C ADDR  08F4H  
+S10. . . . . . . . . . . . . . .  C ADDR  098FH  
+S10B . . . . . . . . . . . . . .  C ADDR  099FH  
+S10C . . . . . . . . . . . . . .  C ADDR  09A7H  
+S10D . . . . . . . . . . . . . .  C ADDR  09B2H  
+S11. . . . . . . . . . . . . . .  C ADDR  09B5H  
+S12. . . . . . . . . . . . . . .  C ADDR  09BBH  
+S13. . . . . . . . . . . . . . .  C ADDR  09CBH  
+S13A . . . . . . . . . . . . . .  C ADDR  09E2H  
+S13B . . . . . . . . . . . . . .  C ADDR  0A0DH  
+S13C . . . . . . . . . . . . . .  C ADDR  0A3EH  
+S14. . . . . . . . . . . . . . .  C ADDR  0A4BH  
+S14B . . . . . . . . . . . . . .  C ADDR  0A64H  
+S15. . . . . . . . . . . . . . .  C ADDR  0A69H  
+S16. . . . . . . . . . . . . . .  C ADDR  0A76H  
+S16A . . . . . . . . . . . . . .  C ADDR  0A83H  
+S17. . . . . . . . . . . . . . .  C ADDR  0A93H  
+S17A . . . . . . . . . . . . . .  C ADDR  0AA5H  
+S17B . . . . . . . . . . . . . .  C ADDR  0AB5H  
+S17C . . . . . . . . . . . . . .  C ADDR  0AC8H  
+S18. . . . . . . . . . . . . . .  C ADDR  0AD8H  
+S19. . . . . . . . . . . . . . .  C ADDR  0AECH  
+S2 . . . . . . . . . . . . . . .  C ADDR  0905H  
+S20. . . . . . . . . . . . . . .  C ADDR  0AF9H  
+S3 . . . . . . . . . . . . . . .  C ADDR  0919H  
+S3A. . . . . . . . . . . . . . .  C ADDR  0928H  
+S3B. . . . . . . . . . . . . . .  C ADDR  0930H  
+S3C. . . . . . . . . . . . . . .  C ADDR  093BH  
+S5 . . . . . . . . . . . . . . .  C ADDR  094BH  
+S5A. . . . . . . . . . . . . . .  C ADDR  0956H  
+S6 . . . . . . . . . . . . . . .  C ADDR  095EH  
+S6A. . . . . . . . . . . . . . .  C ADDR  0964H  
+S6B. . . . . . . . . . . . . . .  C ADDR  0961H  
+S8 . . . . . . . . . . . . . . .  C ADDR  0967H  
+S8A. . . . . . . . . . . . . . .  C ADDR  097AH  
+S8B. . . . . . . . . . . . . . .  C ADDR  0980H  
+S9 . . . . . . . . . . . . . . .  C ADDR  0985H  
+SAV. . . . . . . . . . . . . . .  C ADDR  081FH  
+SAVE_PNTR. . . . . . . . . . . .  C ADDR  04D2H  
+SBUF . . . . . . . . . . . . . .  D ADDR  0099H  PREDEFINED  
+SCON . . . . . . . . . . . . . .  D ADDR  0098H  PREDEFINED  
+SE3. . . . . . . . . . . . . . .  C ADDR  08CEH  
+SE3A . . . . . . . . . . . . . .  C ADDR  08DFH  
+SE4. . . . . . . . . . . . . . .  C ADDR  08E8H  
+SEED_H . . . . . . . . . . . . .  D ADDR  000EH  
+SEED_L . . . . . . . . . . . . .  D ADDR  000DH  
+SEQ_FETCH. . . . . . . . . . . .  C ADDR  029EH  
+SEQ_FLG. . . . . . . . . . . . .  B ADDR  004BH  
+SEQ_STORE. . . . . . . . . . . .  C ADDR  023AH  
+SETRBI . . . . . . . . . . . . .  C ADDR  0291H  
+SFID_1 . . . . . . . . . . . . .  C ADDR  01F4H  
+SFID_2 . . . . . . . . . . . . .  C ADDR  01FDH  
+SFRTBL . . . . . . . . . . . . .  C ADDR  018DH  
+SFR_ID . . . . . . . . . . . . .  C ADDR  01EFH  
+SGN_FLG. . . . . . . . . . . . .  B ADDR  004AH  
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 56
+
+SKPLIN . . . . . . . . . . . . .  C ADDR  0526H  
+SKPTXT . . . . . . . . . . . . .  C ADDR  052AH  
+SP . . . . . . . . . . . . . . .  D ADDR  0081H  PREDEFINED  
+SPC. . . . . . . . . . . . . . .  C ADDR  00E0H  
+SPLIT_DBA. . . . . . . . . . . .  C ADDR  021EH  
+SPLSFR . . . . . . . . . . . . .  C ADDR  0228H  
+SP_BASE. . . . . . . . . . . . .    NUMB  0055H  
+SP_INI . . . . . . . . . . . . .  C ADDR  0033H  NOT USED  
+START. . . . . . . . . . . . . .  C ADDR  087FH  
+STK_ER . . . . . . . . . . . . .  C ADDR  0162H  
+STMT . . . . . . . . . . . . . .  C ADDR  08A3H  
+STORE. . . . . . . . . . . . . .  C ADDR  023EH  
+STOR_0 . . . . . . . . . . . . .  C ADDR  0240H  
+STOR_1 . . . . . . . . . . . . .  C ADDR  0253H  
+STRCBY . . . . . . . . . . . . .  C ADDR  0296H  
+STRDBY . . . . . . . . . . . . .  C ADDR  027BH  
+STRDIR . . . . . . . . . . . . .  C ADDR  0204H  
+STREXT . . . . . . . . . . . . .  C ADDR  026FH  
+STRJTB . . . . . . . . . . . . .  C ADDR  0258H  
+STRLEN . . . . . . . . . . . . .  D ADDR  000FH  
+STROUT . . . . . . . . . . . . .  C ADDR  0106H  
+STRO_1 . . . . . . . . . . . . .  C ADDR  010AH  
+STRO_2 . . . . . . . . . . . . .  C ADDR  0114H  
+STRRBI . . . . . . . . . . . . .  C ADDR  0281H  
+STRSFR . . . . . . . . . . . . .  C ADDR  020CH  
+STRTBL . . . . . . . . . . . . .  C ADDR  019BH  
+STRVAR . . . . . . . . . . . . .  C ADDR  025DH  
+STRXBY . . . . . . . . . . . . .  C ADDR  0296H  
+SYN_ER . . . . . . . . . . . . .  C ADDR  012FH  
+SYN_NG . . . . . . . . . . . . .  C ADDR  0BEBH  
+S_INIT . . . . . . . . . . . . .  C ADDR  0026H  
+TABCNT . . . . . . . . . . . . .  D ADDR  0050H  
+TABSIZ . . . . . . . . . . . . .    NUMB  0008H  
+TERM . . . . . . . . . . . . . .  C ADDR  0B4AH  
+TERM_0 . . . . . . . . . . . . .  C ADDR  0B4DH  
+TERM_1 . . . . . . . . . . . . .  C ADDR  0B5BH  
+TERM_2 . . . . . . . . . . . . .  C ADDR  0B69H  
+TERM_3 . . . . . . . . . . . . .  C ADDR  0B79H  
+TERM_4 . . . . . . . . . . . . .  C ADDR  0B89H  
+TH1. . . . . . . . . . . . . . .  D ADDR  008DH  PREDEFINED  
+TI . . . . . . . . . . . . . . .  B ADDR  0099H  PREDEFINED  
+TMOD . . . . . . . . . . . . . .  D ADDR  0089H  PREDEFINED  
+TMP0 . . . . . . . . . . . . . .  D ADDR  0008H  
+TMP1 . . . . . . . . . . . . . .  D ADDR  0009H  
+TMP2 . . . . . . . . . . . . . .  D ADDR  000AH  
+TMP3 . . . . . . . . . . . . . .  D ADDR  000BH  
+TMP4 . . . . . . . . . . . . . .  D ADDR  000CH  
+TOKEN. . . . . . . . . . . . . .  C ADDR  08A8H  
+TOS_H. . . . . . . . . . . . . .    REG7         
+TOS_L. . . . . . . . . . . . . .    REG6         
+TR1. . . . . . . . . . . . . . .  B ADDR  008EH  PREDEFINED  
+TST. . . . . . . . . . . . . . .  C ADDR  0530H  
+TSTCBY . . . . . . . . . . . . .  C ADDR  05A7H  
+TSTN . . . . . . . . . . . . . .  C ADDR  05C5H  
+TSTN_1 . . . . . . . . . . . . .  C ADDR  05CEH  
+TSTRBI . . . . . . . . . . . . .  C ADDR  058CH  
+TSTS . . . . . . . . . . . . . .  C ADDR  05DAH  
+TSTS_1 . . . . . . . . . . . . .  C ADDR  05EAH  
+TSTS_2 . . . . . . . . . . . . .  C ADDR  05F1H  
+TSTV . . . . . . . . . . . . . .  C ADDR  0560H  
+TSTV_1 . . . . . . . . . . . . .  C ADDR  05BAH  
+TSTXBY . . . . . . . . . . . . .  C ADDR  0599H  
+TST_1. . . . . . . . . . . . . .  C ADDR  0538H  
+TST_2. . . . . . . . . . . . . .  C ADDR  0549H  
+TB51ML23        Tiny-Basic51 - Modified for Metalink AS               PAGE 57
+
+T_BAD. . . . . . . . . . . . . .  C ADDR  0553H  
+T_GOOD . . . . . . . . . . . . .  C ADDR  054FH  
+US_VAR . . . . . . . . . . . . .  D ADDR  0010H  
+VAR. . . . . . . . . . . . . . .  C ADDR  0BA6H  
+VAR_0. . . . . . . . . . . . . .  C ADDR  0BAFH  
+VAR_1. . . . . . . . . . . . . .  C ADDR  0BB5H  
+VAR_1A . . . . . . . . . . . . .  C ADDR  0BCDH  
+VAR_2. . . . . . . . . . . . . .  C ADDR  0BDCH  
+VERS . . . . . . . . . . . . . .    NUMB  0023H  
+WRCH_1 . . . . . . . . . . . . .  C ADDR  051BH  
+WRITE_CHAR . . . . . . . . . . .  C ADDR  0514H  
+XEC. . . . . . . . . . . . . . .  C ADDR  08A0H  
+XFER . . . . . . . . . . . . . .  C ADDR  0814H  
+XFERNG . . . . . . . . . . . . .  C ADDR  081CH  
+XINIT. . . . . . . . . . . . . .  C ADDR  075CH  
+XRAD_1 . . . . . . . . . . . . .  C ADDR  0333H  
+ZERSUP . . . . . . . . . . . . .  B ADDR  0048H  
