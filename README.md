@@ -42,4 +42,6 @@ Herndon, Virginia 22070
 
 Connect with **9600 baud** and press "**C**" to **START** tiny **BASIC-2.3**  
 
-[Tiny BASIC](https://ftp.funet.fi/pub/microprocs/8051/signetics-bbs/TB51ML23.ZIP)
+[Tiny BASIC](https://ftp.funet.fi/pub/microprocs/8051/signetics-bbs/TB51ML23.ZIP)  
+
+The Mandelbrot Set code can be found at [Rosetta Code](https://rosettacode.org/wiki/Mandelbrot_set#Tiny_BASIC)  
