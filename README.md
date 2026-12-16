@@ -1,3 +1,17 @@
+# 8051 with 4kB EPROM(FLASH)
+
+<img width="982" height="654" alt="Github-1" src="https://github.com/user-attachments/assets/1ea64fbb-1379-431f-9644-cf026499901b" />
+
+## D87C51 with 4kB EPROM
+
+<img width="1488" height="992" alt="Github-3" src="https://github.com/user-attachments/assets/a41a942e-3a1a-4039-ba5b-b3a06ecfc70d" />
+
+### AT89S51 with Tiny BASIC 2.3
+
+<img width="1488" height="992" alt="Github-2" src="https://github.com/user-attachments/assets/cf0d3f0e-5488-4aa1-aff3-65e1e3e3d345" />
+
+
+                           
                            Tiny Basic
                  Metalink-Compatible/Version 2.3
 
